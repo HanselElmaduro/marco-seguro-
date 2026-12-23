@@ -1,0 +1,2 @@
+# Solo para desarrollo local. No subir .dev.vars a GitHub.
+ADMIN_EMAIL=
