@@ -1,3 +1,1 @@
-# Solo en desarrollo. Ejecuta npm run crm:setup para generar la clave local.
-# No copies la clave a GitHub ni a capturas de pantalla.
-CRM_SETUP_CODE=
+# En desarrollo no necesitas configurar variables para crear tu cuenta local.

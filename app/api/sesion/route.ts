@@ -1,5 +1,4 @@
-import { env } from "cloudflare:workers";
-import { and, eq, lte, sql } from "drizzle-orm";
+import { eq, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { accounts, attempts, sessions } from "@/db/schema";
@@ -23,7 +22,6 @@ const input = z.discriminatedUnion("action", [
     action: z.literal("setup"),
     username,
     password,
-    code: z.string().trim().min(20).max(256),
   }),
   z.object({
     action: z.literal("login"),
@@ -36,8 +34,6 @@ const input = z.discriminatedUnion("action", [
     password: password.optional(),
     current: z.string().min(1).max(128),
   }),
-  z.object({ action: z.literal("sales"), username, password }),
-  z.object({ action: z.literal("revoke"), id: z.string().uuid() }),
   z.object({ action: z.literal("logout") }),
 ]);
 function reply(body: unknown, status = 200) {
@@ -61,8 +57,15 @@ function withCookie(req: Request, token: string) {
   );
   return r;
 }
-const setupKey = () =>
-  (env as { CRM_SETUP_CODE?: string }).CRM_SETUP_CODE?.trim() || "";
+// A live site never lets the first anonymous visitor claim an empty CRM.
+function localSetup(req: Request) {
+  const url = new URL(req.url);
+  return (
+    import.meta.env.DEV &&
+    url.protocol === "http:" &&
+    url.hostname === "crm.localhost"
+  );
+}
 async function ownerExists() {
   return !!(await getDb()
     .select({ id: accounts.id })
@@ -70,21 +73,11 @@ async function ownerExists() {
     .where(eq(accounts.id, "owner"))
     .get());
 }
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const session = await currentSession();
-    if (!session) {
-      const setup = !(await ownerExists());
-      return reply({ setup, configured: setupKey().length >= 20 });
-    }
-    const team =
-      session.role === "Propietario"
-        ? await getDb()
-            .select({ id: accounts.id, username: accounts.username })
-            .from(accounts)
-            .where(eq(accounts.role, "Ventas"))
-        : [];
-    return reply({ username: session.username, role: session.role, team });
+    if (session) return reply({ username: session.username });
+    return reply({ setup: localSetup(req) && !(await ownerExists()) });
   } catch {
     return fail("Aplica las migraciones del CRM antes de iniciar sesión.", 503);
   }
@@ -110,7 +103,7 @@ export async function POST(req: Request) {
   if (!localWrite(req)) return fail("Acceso restringido.", 403);
   const parsed = input.safeParse(await req.json().catch(() => null));
   if (!parsed.success)
-    return fail("Revisa el usuario, el código y la longitud de la contraseña.");
+    return fail("Revisa el usuario y la longitud de la contraseña.");
   const op = parsed.data,
     db = getDb();
   try {
@@ -120,28 +113,19 @@ export async function POST(req: Request) {
         await db.delete(sessions).where(eq(sessions.digest, sess.digest));
       return withCookie(req, "");
     }
-    if (op.action === "sales" || op.action === "revoke") {
-      if (sess?.role !== "Propietario") return fail("Acceso restringido.", 403);
-      if (op.action === "sales")
-        await db
-          .insert(accounts)
-          .values({
-            id: crypto.randomUUID(),
-            username: op.username,
-            password: hashPassword(op.password),
-            role: "Ventas",
-          });
-      else
-        await db
-          .delete(accounts)
-          .where(and(eq(accounts.id, op.id), eq(accounts.role, "Ventas")));
-      return reply({ ok: true });
+    if (op.action === "setup") {
+      if (!localSetup(req)) return fail("Registro no disponible.", 403);
+      if (await ownerExists())
+        return fail(
+          "La cuenta ya existe. Recarga la página para iniciar sesión.",
+          409,
+        );
     }
     if (op.action === "update" && !sess) return fail("Sesión caducada.", 401);
     const rateKey = digest(
       "account/" +
         (op.action === "setup"
-          ? "@setup"
+          ? "@first-account"
           : op.action === "update"
             ? sess?.username
             : op.username),
@@ -157,22 +141,13 @@ export async function POST(req: Request) {
       );
     let account: string;
     if (op.action === "setup") {
-      const key = setupKey();
-      if (
-        key.length < 20 ||
-        digest(op.code) !== digest(key) ||
-        (await ownerExists())
-      )
-        return fail("El código es incorrecto o ya se utilizó.", 403);
       account = "owner";
-      await db
-        .insert(accounts)
-        .values({
-          id: account,
-          username: op.username,
-          password: hashPassword(op.password),
-          role: "Propietario",
-        });
+      await db.insert(accounts).values({
+        id: account,
+        username: op.username,
+        password: hashPassword(op.password),
+        role: "Propietario",
+      });
     } else {
       const user = await db
         .select()

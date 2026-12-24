@@ -1054,15 +1054,10 @@
 }
 .msAccounts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 560px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
-  align-items: start;
 }
-.msAccounts > .cError,
-.msAccounts > .cNotice {
-  grid-column: 1/-1;
-}
-.msAccounts > .cNotice,
 .msSuccess {
   background: #e1f3e9;
   color: #166342;
@@ -1077,21 +1072,6 @@
   margin: 9px 0 20px;
   font-size: 14px;
 }
-.msAccounts h3 {
-  margin-block: 24px 14px;
-}
-.msTeam {
-  border-bottom: 1px solid var(--edge);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  overflow-wrap: anywhere;
-}
-.msTeam button {
-  flex: none;
-}
-.crm .msTeam .cDanger,
 .msEditor .cDanger {
   color: #9c3423;
   font-size: 13px;
@@ -1278,9 +1258,6 @@
   }
 }
 @media (max-width: 740px) {
-  .msAccounts {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .msAccounts .cCard,
   .msEditor {
     padding: 18px;

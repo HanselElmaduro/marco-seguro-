@@ -1,18 +1,9 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import {
-  Eye,
-  EyeOff,
-  ShieldCheck,
-  UserPlus,
-  LockKeyhole,
-  UserMinus,
-} from "lucide-react";
+import { Eye, EyeOff, ShieldCheck, LockKeyhole } from "lucide-react";
 type Session = {
   setup?: boolean;
-  configured?: boolean;
   username?: string;
-  team?: { id: string; username: string }[];
 };
 export async function session(
   payload?: Record<string, unknown>,
@@ -164,8 +155,7 @@ export function Login() {
           <h1>{state?.setup ? "Crea tu cuenta" : "Iniciar sesión"}</h1>
           {state?.setup ? (
             <p>
-              Elige el usuario y la contraseña del propietario. Solo necesitas
-              el código la primera vez.
+              Elige tu usuario y contraseña para entrar al CRM de Marco Seguro.
             </p>
           ) : (
             <p>Ingresa al CRM de Marco Seguro.</p>
@@ -183,27 +173,8 @@ export function Login() {
             ) : (
               <p>Verificando acceso…</p>
             )
-          ) : state.setup && !state.configured ? (
-            <div className="cNotice">
-              En tu terminal local, ejecuta <code>npm.cmd run crm:setup</code> y
-              reinicia el servidor. En producción, configura el secreto
-              CRM_SETUP_CODE.
-            </div>
           ) : (
             <form onSubmit={submit}>
-              {state.setup && (
-                <label>
-                  Código de activación
-                  <input
-                    required
-                    minLength={20}
-                    type="password"
-                    name="code"
-                    autoComplete="off"
-                    placeholder="Código privado de la terminal"
-                  />
-                </label>
-              )}
               <Credentials login={!state.setup} />
               <button className="cPrimary" disabled={busy}>
                 <ShieldCheck />
@@ -223,39 +194,19 @@ export function Login() {
     </div>
   );
 }
-export function Account({
-  owner,
-  username,
-}: {
-  owner: boolean;
-  username: string;
-}) {
-  const [team, setTeam] = useState<Session["team"]>([]);
-  const [note, say] = useState(""),
-    [error, warn] = useState(""),
-    [busy, lock] = useState(false);
-  useEffect(() => {
-    session()
-      .then((s) => setTeam(s.team))
-      .catch((e) => warn(e.message));
-  }, []);
-  async function run(action: string, form?: HTMLFormElement, id?: string) {
+export function Account({ username }: { username: string }) {
+  const [error, warn] = useState("");
+  const [busy, lock] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (busy) return;
     lock(true);
     warn("");
-    say("");
     try {
-      await session(form ? formPayload(form, action) : { action, id });
-      if (action === "update") {
-        location.reload();
-        return;
-      }
-      form?.reset();
-      setTeam((await session()).team);
-      say(action === "sales" ? "Cuenta de ventas creada." : "Acceso retirado.");
+      await session(formPayload(event.currentTarget, "update"));
+      location.reload();
     } catch (e) {
       warn(e instanceof Error ? e.message : "No se pudo guardar.");
-    } finally {
       lock(false);
     }
   }
@@ -266,74 +217,19 @@ export function Account({
           {error}
         </div>
       )}
-      {note && (
-        <div className="cNotice" role="status">
-          {note}
-        </div>
-      )}
       <section className="cCard">
         <h2>Mis credenciales</h2>
         <p>
           Confirma tu contraseña actual para cambiar el usuario o la contraseña.
           Al guardar, se cerrarán tus otras sesiones.
         </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            run("update", e.currentTarget);
-          }}
-        >
+        <form onSubmit={submit}>
           <Credentials user={username} update />
           <button className="cPrimary" disabled={busy}>
             Guardar cambios
           </button>
         </form>
       </section>
-      {owner && (
-        <section className="cCard">
-          <h2>Equipo de ventas</h2>
-          <p>
-            Puede consultar clientes, emitir documentos y programar
-            instalaciones. Solo tú puedes publicar trabajos, registrar abonos o
-            administrar cuentas.
-          </p>
-          {team?.map((c) => (
-            <div className="msTeam" key={c.id}>
-              <b>{c.username}</b>
-              <button
-                className="cDanger"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    confirm(
-                      "¿Retirar el acceso de " +
-                        c.username +
-                        " y cerrar sus sesiones?",
-                    )
-                  )
-                    run("revoke", undefined, c.id);
-                }}
-              >
-                <UserMinus />
-                Retirar acceso
-              </button>
-            </div>
-          ))}
-          <h3>Agregar usuario</h3>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              run("sales", e.currentTarget);
-            }}
-          >
-            <Credentials />
-            <button className="cSecondary" disabled={busy}>
-              <UserPlus />
-              Crear usuario de ventas
-            </button>
-          </form>
-        </section>
-      )}
     </div>
   );
 }

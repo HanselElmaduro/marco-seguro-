@@ -11,7 +11,6 @@ git fetch origin
 git switch feature/crm
 npm.cmd ci
 npm.cmd run db:local
-npm.cmd run crm:setup
 npm.cmd run dev
 ```
 
@@ -20,13 +19,12 @@ Si ya tienes abierta la rama `feature/crm`, detén el servidor con Ctrl+C y ejec
 ```powershell
 git pull --ff-only origin feature/crm
 npm.cmd run db:local
-npm.cmd run crm:setup
 npm.cmd run dev
 ```
 
-Si se pide confirmar las migraciones locales, pulsa Y y Enter. Copia el código privado que imprime la terminal y abre [el CRM](http://crm.localhost:5173/). Si la terminal indica otro puerto, cambia solo el número de puerto y conserva `crm.localhost`. Elige un usuario de 3 a 32 caracteres y una contraseña de 12 a 128 caracteres. El usuario se guarda en minúsculas. No compartas el código ni subas `.dev.vars` a Git.
+Si se pide confirmar las migraciones locales, pulsa Y y Enter. Abre [el CRM](http://crm.localhost:5173/). Si la terminal indica otro puerto, cambia solo el número de puerto y conserva `crm.localhost`. El usuario admite de 3 a 32 caracteres y se guarda en minúsculas. La contraseña admite de 12 a 128 caracteres. No compartas el código ni subas `.dev.vars` a Git.
 
-El primer registro crea la única cuenta de propietario. A partir de entonces solo necesitas `npm.cmd run dev` para arrancar el servidor y tu usuario y contraseña para entrar. Guarda la contraseña en un gestor. El código de activación no restablece la contraseña. No hay recuperación por correo.
+La primera vez que abras el CRM local, elige tu usuario, escribe dos veces la contraseña y pulsa **Crear cuenta y entrar**. El registro se cierra al crear la cuenta. Si ya existe, verás directamente el inicio de sesión. A partir de entonces solo necesitas `npm.cmd run dev` para arrancar el servidor y tu usuario y contraseña para entrar. Guarda la contraseña en un gestor. No hay recuperación por correo.
 
 En **Mi cuenta**, confirma tu contraseña actual para editar tu usuario o clave. Al guardar se cierran las demás sesiones. Cada sesión dura ocho horas. Usa el botón de salida junto al nombre de usuario para cerrarla antes.
 
@@ -50,19 +48,9 @@ El sitio local y el publicado tienen bases de datos y archivos separados. Cuando
 6. El propietario puede elegir **Registrar abono**, indicar el método de pago y añadir una referencia. **Saldar factura** rellena el importe restante. Revisa el monto antes de confirmar. No hay reversión de abonos en esta versión.
 7. Abre **Instalación** para registrar la fecha, dirección y estado. **No aplica** retira la factura de la agenda. Puedes cambiar esta opción volviendo a la factura.
 
-## Permisos
+## Acceso
 
-| Función | Propietario | Ventas |
-| --- | --- | --- |
-| Ver el resumen, solicitudes, importes y documentos | Sí | Sí |
-| Registrar y editar clientes | Sí | Sí |
-| Emitir cotizaciones y facturas internas, descargar PDF y programar instalaciones | Sí | Sí |
-| Registrar abonos o anular documentos sin abonos ni factura asociada | Sí | No |
-| Administrar el catálogo público | Sí | No |
-| Publicar fotos y videos o gestionar cuentas de Ventas | Sí | No |
-| Cambiar las propias credenciales | Sí | Sí |
-
-El propietario crea los usuarios desde **Mi cuenta → Equipo de ventas**. Cada persona puede cambiar su contraseña al entrar. **Retirar acceso** elimina la cuenta de Ventas y sus sesiones.
+Esta versión permite crear una sola cuenta inicial desde el CRM local. La gestión de usuarios adicionales queda fuera de esta versión. Las cuentas existentes conservan sus permisos y contraseñas.
 
 ## Datos y alcance
 
@@ -89,6 +77,6 @@ Prueba que `/crm`, `/admin`, `/api/sesion` y `/api/crm` devuelvan 404 en la web 
 
 - Ejecuta `npm run test:crm`, `npm run typecheck` y `npm run build`. Las pruebas automáticas usan SQLite en memoria y datos ficticios.
 - Aplica las migraciones D1 pendientes, incluida [0002_accounts_gallery.sql](../drizzle/0002_accounts_gallery.sql), y configura los enlaces `DB` y `BUCKET`. Mantén el bucket R2 privado. Los archivos de la galería se sirven a través de la API, que comprueba la visibilidad de cada álbum.
-- Configura `CRM_SETUP_CODE` como secreto del servidor con un valor aleatorio exclusivo de ese entorno de 20 a 256 caracteres. Crea el propietario por HTTPS y retira el secreto después de activar la cuenta. El acceso anterior por correo simulado ya no está habilitado.
+- En producción solo se permite iniciar sesión. Antes de habilitar el dominio privado, prepara la cuenta en D1. Si ya existe, consérvala. Para una base nueva, transfiere por un canal privado únicamente la fila con `id = 'owner'` de `crm_accounts` desde la instalación local de confianza. Conserva el hash de la contraseña y excluye las sesiones y los intentos de inicio de sesión. No subas datos de acceso al repositorio.
 - Prueba el acceso y la publicación en el entorno de destino. Comprueba la compatibilidad con Node.js y que el tiempo de CPU del Worker admita la verificación de contraseñas con scrypt.
 - El CRM descarga el conjunto de datos autorizado al abrir la sesión. Para volúmenes grandes conviene trasladar la búsqueda y la paginación al servidor.

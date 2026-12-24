@@ -503,10 +503,7 @@ function Panel({
         </a>
         <div>
           <span className="cAvatar">MS</span>
-          <span>
-            {data.username}
-            <small>{role}</small>
-          </span>
+          <span>{data.username}</span>
           <button
             className="msExit"
             aria-label="Cerrar sesión"
@@ -576,7 +573,7 @@ function Panel({
               <div className="cHeading">
                 <h1>Mi cuenta</h1>
               </div>
-              <Account owner={owner} username={data.username || ""} />
+              <Account username={data.username || ""} />
             </>
           ) : (
             <>
