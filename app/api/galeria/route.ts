@@ -1,9 +1,10 @@
-import { env } from "cloudflare:workers";
+import { receiveMedia } from "../media";
+import { env } from "@/db/runtime";
 import { z } from "zod";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { galleries, uploads } from "@/db/schema";
-import { formats, maxFile, maxShots, matchesMedia } from "../../gallery";
+import { maxShots } from "../../gallery";
 import { isOwner, localWrite } from "../access";
 import { readCatalog } from "../catalog";
 export const dynamic = "force-dynamic";
@@ -83,13 +84,11 @@ export async function GET(req: Request) {
     if (!grouped.has(gallery.id))
       grouped.set(gallery.id, { ...gallery, shots: [] });
     if (upload)
-      grouped
-        .get(gallery.id)!
-        .shots.push({
-          id: upload.id,
-          src: "/api/galeria?archivo=" + upload.id,
-          video: upload.mime.startsWith("video/"),
-        });
+      grouped.get(gallery.id)!.shots.push({
+        id: upload.id,
+        src: "/api/galeria?archivo=" + upload.id,
+        video: upload.mime.startsWith("video/"),
+      });
   }
   const albums = Array.from(grouped.values()).filter(
     (a) => manage || a.shots.length,
@@ -131,23 +130,9 @@ export async function POST(req: Request) {
     const target = new URL(req.url).searchParams.get("album");
     if (target) {
       if (!uuid.safeParse(target).success) return fail("Álbum no válido.");
-      const mime = req.headers.get("content-type")?.split(";")[0] || "";
-      const length = Number(req.headers.get("content-length"));
-      if (
-        !formats.some((v) => v === mime) ||
-        !Number.isSafeInteger(length) ||
-        length <= 0 ||
-        length > maxFile
-      )
-        return fail("Elige una foto o video de hasta 25 MB.");
-      const buffer = await req.arrayBuffer();
-      if (
-        buffer.byteLength !== length ||
-        !matchesMedia(new Uint8Array(buffer), mime)
-      )
-        return fail(
-          "El contenido del archivo no corresponde al formato indicado.",
-        );
+      const incoming = await receiveMedia(req);
+      if (incoming instanceof Response) return incoming;
+      const { buffer, mime } = incoming;
       const id = crypto.randomUUID();
       await env.BUCKET!.put(key(id), buffer, {
         httpMetadata: { contentType: mime },

@@ -14,21 +14,18 @@ import {
 } from "lucide-react";
 import { type Gallery, formats, maxFile, maxShots } from "../gallery";
 
+import { uploadMedia } from "../upload";
 type Content = { albums: Gallery[]; services: { id: string; name: string }[] };
 async function call(body?: Record<string, unknown> | File, album?: string) {
-  const file = body instanceof File;
-  const result = await fetch(
-    "/api/galeria" + (file ? "?album=" + album : body ? "" : "?gestionar=1"),
-    {
-      cache: "no-store",
-      method: body ? "POST" : "GET",
-      headers: {
-        "X-Marco": "1",
-        "Content-Type": file ? body.type : "application/json",
-      },
-      body: file ? body : body ? JSON.stringify(body) : undefined,
-    },
-  );
+  const result =
+    body instanceof File
+      ? await uploadMedia("/api/galeria?album=" + album, body)
+      : await fetch(body ? "/api/galeria" : "/api/galeria?gestionar=1", {
+          cache: "no-store",
+          method: body ? "POST" : "GET",
+          headers: { "X-Marco": "1", "Content-Type": "application/json" },
+          body: body ? JSON.stringify(body) : undefined,
+        });
   if (result.status === 403) {
     location.reload();
     throw Error("Acceso restringido.");

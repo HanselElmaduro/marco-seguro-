@@ -72,3 +72,7 @@ Las pruebas cubren credenciales, formatos de archivos, cálculos, estados, restr
 ## Alcance
 
 Esta versión incluye la web, el panel de solicitudes y el CRM. Los PDF son documentos internos sin valor fiscal. La emisión de NCF y e-CF queda fuera de esta versión. El repositorio conserva el código de la web y sus recursos. Subir un cambio a GitHub no actualiza por sí solo la versión publicada.
+
+## Vercel
+
+La [guía de publicación](docs/crm.md#publicar-en-vercel) explica cómo asignar las dos direcciones al mismo proyecto, preparar el almacenamiento privado y crear la primera cuenta. La base local de pruebas permanece en tu equipo.

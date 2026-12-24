@@ -2,16 +2,18 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { states, type Catalog, type Order, type Item } from "./data";
 import { Pencil, Trash2, Plus } from "lucide-react";
+import { uploadMedia } from "./upload";
 const headers = { "X-Marco": "1" };
 async function request(url: string, method = "GET", data?: unknown) {
-  const file = data instanceof File;
-  const r = await fetch("/api/" + url, {
-    method,
-    headers: file
-      ? headers
-      : { ...headers, "Content-Type": "application/json" },
-    body: file ? data : JSON.stringify(data),
-  });
+  const path = "/api/" + url;
+  const r =
+    data instanceof File
+      ? await uploadMedia(path, data)
+      : await fetch(path, {
+          method,
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
   if (!r.ok)
     throw Error(
       "No se pudo completar la operación. Revisa los datos y vuelve a intentarlo.",

@@ -1,23 +1,14 @@
-import { env } from "cloudflare:workers";
+import { receiveMedia } from "../media";
+import { env } from "@/db/runtime";
 import { isOwner, localWrite, invalid, denied } from "../access";
 export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   if (!localWrite(req) || !(await isOwner())) return denied();
-  const mime = req.headers.get("content-type")?.split(";")[0] || "";
-  if (
-    ![
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "video/mp4",
-      "video/webm",
-    ].includes(mime)
-  )
-    return invalid();
-  const size = Number(req.headers.get("content-length"));
-  if (!(size > 0 && size <= 25 * 1024 * 1024) || !req.body) return invalid();
+  const incoming = await receiveMedia(req);
+  if (incoming instanceof Response) return incoming;
+  const { buffer, mime } = incoming;
   const id = crypto.randomUUID();
-  await env.BUCKET!.put(id, await req.arrayBuffer(), {
+  await env.BUCKET!.put(id, buffer, {
     httpMetadata: { contentType: mime },
   });
   return Response.json({

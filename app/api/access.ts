@@ -1,10 +1,11 @@
+import { development, hostedOnVercel } from "@/db/runtime";
 import { cookies } from "next/headers";
 import { eq, gt, and } from "drizzle-orm";
 import { getDb } from "@/db";
 import { accounts, sessions } from "@/db/schema";
 import { digest } from "./credentials";
 
-export const cookieName = import.meta.env.DEV ? "ms_crm" : "__Host-ms_crm";
+export const cookieName = development ? "ms_crm" : "__Host-ms_crm";
 export async function currentSession() {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !/^[a-zA-Z0-9_-]{43}$/.test(token)) return null;
@@ -34,7 +35,10 @@ export async function isOwner() {
 export function localWrite(req: Request) {
   const origin = req.headers.get("origin");
   return (
-    origin === new URL(req.url).origin && req.headers.get("x-marco") === "1"
+    origin ===
+      (hostedOnVercel
+        ? "https://" + req.headers.get("host")
+        : new URL(req.url).origin) && req.headers.get("x-marco") === "1"
   );
 }
 export const denied = () => new Response("Acceso restringido", { status: 403 });

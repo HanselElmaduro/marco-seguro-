@@ -1,3 +1,4 @@
+import { development, hostedOnVercel, setupDigest } from "@/db/runtime";
 import { eq, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
@@ -45,7 +46,8 @@ function reply(body: unknown, status = 200) {
 const fail = (error: string, status = 400) => reply({ error }, status);
 function withCookie(req: Request, token: string) {
   const r = reply({ ok: true });
-  const secure = new URL(req.url).protocol === "https:" ? "; Secure" : "";
+  const secure =
+    hostedOnVercel || new URL(req.url).protocol === "https:" ? "; Secure" : "";
   r.headers.set(
     "Set-Cookie",
     cookieName +
@@ -58,12 +60,18 @@ function withCookie(req: Request, token: string) {
   return r;
 }
 // A live site never lets the first anonymous visitor claim an empty CRM.
-function localSetup(req: Request) {
+function canSetup(req: Request) {
+  if (hostedOnVercel) {
+    const proof = req.headers.get("x-ms-first") || "";
+    return (
+      proof.length === 64 &&
+      setupDigest.length === 64 &&
+      digest(proof) === setupDigest
+    );
+  }
   const url = new URL(req.url);
   return (
-    import.meta.env.DEV &&
-    url.protocol === "http:" &&
-    url.hostname === "crm.localhost"
+    development && url.protocol === "http:" && url.hostname === "crm.localhost"
   );
 }
 async function ownerExists() {
@@ -77,7 +85,7 @@ export async function GET(req: Request) {
   try {
     const session = await currentSession();
     if (session) return reply({ username: session.username });
-    return reply({ setup: localSetup(req) && !(await ownerExists()) });
+    return reply({ setup: canSetup(req) && !(await ownerExists()) });
   } catch {
     return fail("Aplica las migraciones del CRM antes de iniciar sesión.", 503);
   }
@@ -114,7 +122,7 @@ export async function POST(req: Request) {
       return withCookie(req, "");
     }
     if (op.action === "setup") {
-      if (!localSetup(req)) return fail("Registro no disponible.", 403);
+      if (!canSetup(req)) return fail("Registro no disponible.", 403);
       if (await ownerExists())
         return fail(
           "La cuenta ya existe. Recarga la página para iniciar sesión.",
@@ -130,7 +138,10 @@ export async function POST(req: Request) {
             ? sess?.username
             : op.username),
     );
-    const ip = req.headers.get("cf-connecting-ip") || "local";
+    const ip =
+      (hostedOnVercel
+        ? req.headers.get("x-vercel-forwarded-for")
+        : req.headers.get("cf-connecting-ip")) || "local";
     if (
       !(await allowed(digest("network/" + ip), 60)) ||
       !(await allowed(rateKey, 8))

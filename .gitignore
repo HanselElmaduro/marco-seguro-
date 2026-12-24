@@ -57,3 +57,7 @@ yarn-error.log*
 /backups/
 Thumbs.db
 !.dev.vars.example
+
+# Vercel CLI and temporary Next entrypoint
+/.vercel/
+/proxy.ts

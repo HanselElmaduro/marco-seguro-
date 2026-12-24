@@ -7,11 +7,16 @@ type Session = {
 };
 export async function session(
   payload?: Record<string, unknown>,
+  first?: string,
 ): Promise<Session> {
   const res = await fetch("/api/sesion", {
     cache: "no-store",
     method: payload ? "POST" : "GET",
-    headers: { "X-Marco": "1", "Content-Type": "application/json" },
+    headers: {
+      "X-Marco": "1",
+      "Content-Type": "application/json",
+      ...(first ? { "X-MS-First": first } : {}),
+    },
     body: payload ? JSON.stringify(payload) : undefined,
   });
   const result = (await res.json()) as Session & { error?: string };
@@ -108,12 +113,18 @@ function formPayload(form: HTMLFormElement, action: string) {
   return { action, ...Object.fromEntries(fields) };
 }
 export function Login() {
+  const [first, setFirst] = useState<string>();
   const [state, set] = useState<Session | null>(null);
   const [busy, lock] = useState(false),
     [error, warn] = useState("");
   useEffect(() => {
-    session()
+    const invitation = location.hash.match(/^#inicio=([0-9a-f]{64})$/)?.[1];
+    session(undefined, invitation)
       .then((value) => {
+        if (invitation) {
+          history.replaceState(null, "", location.pathname + location.search);
+          if (value.setup) setFirst(invitation);
+        }
         if (value.username) location.reload();
         else set(value);
       })
@@ -127,6 +138,7 @@ export function Login() {
     try {
       await session(
         formPayload(e.currentTarget, state?.setup ? "setup" : "login"),
+        first,
       );
       const p = new URLSearchParams(location.search);
       if (p.get("volver") === "admin") location.replace("/admin");

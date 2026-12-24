@@ -80,3 +80,15 @@ Prueba que `/crm`, `/admin`, `/api/sesion` y `/api/crm` devuelvan 404 en la web 
 - En producción solo se permite iniciar sesión. Antes de habilitar el dominio privado, prepara la cuenta en D1. Si ya existe, consérvala. Para una base nueva, transfiere por un canal privado únicamente la fila con `id = 'owner'` de `crm_accounts` desde la instalación local de confianza. Conserva el hash de la contraseña y excluye las sesiones y los intentos de inicio de sesión. No subas datos de acceso al repositorio.
 - Prueba el acceso y la publicación en el entorno de destino. Comprueba la compatibilidad con Node.js y que el tiempo de CPU del Worker admita la verificación de contraseñas con scrypt.
 - El CRM descarga el conjunto de datos autorizado al abrir la sesión. Para volúmenes grandes conviene trasladar la búsqueda y la paginación al servidor.
+
+## Publicar en Vercel
+
+Esta opción usa un proyecto de Next.js con dos dominios HTTPS. Los pasos de D1 y R2 anteriores corresponden al despliegue con Cloudflare.
+
+1. Selecciona la rama `feature/crm` y Node.js 24.x. El archivo `vercel.json` usa `npm ci` y `npm run build:vercel`. La ejecución local habitual sigue usando `npm run dev`.
+2. Asigna los dos dominios al proyecto. Configura `PUBLIC_ORIGIN` y `CRM_ORIGIN` para producción, con el formato que se indica en **Direcciones separadas**. Los demás dominios sirven únicamente la parte pública.
+3. Conecta un almacén de Vercel Blob **privado**, exclusivo del proyecto, con `BLOB_READ_WRITE_TOKEN` en producción. No compartas los secretos de producción con vistas previas de terceros.
+4. En una base vacía, genera una invitación privada con `node scripts/first-access.mjs https://tu-crm.example.com`, sustituyendo el dominio. Copia solo el valor de `CRM_FIRST_LINK_SHA256` en las variables de producción. Después del despliegue abre el enlace privado que imprime la terminal y elige tu usuario y contraseña. Guarda el enlace fuera de Git y no lo compartas. Solo permite crear la primera cuenta. Retira la variable tras crearla. Las cuentas locales no se copian.
+5. Prueba el formulario de cotización, el acceso y la publicación de un álbum. Verifica que las direcciones internas devuelvan 404 en el sitio público.
+
+Los datos de esta versión para volúmenes pequeños se guardan en un archivo SQLite privado. Cada escritura comprueba la versión del archivo y reintenta el lote si hay cambios simultáneos. El coste de transferencia aumenta con los registros y el tráfico. Planifica copias de seguridad y una base transaccional administrada si crece el volumen. Las fotos y los videos se almacenan por separado. No borres ni hagas público el almacén.

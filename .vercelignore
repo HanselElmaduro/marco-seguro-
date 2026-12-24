@@ -1,0 +1,16 @@
+.dev.vars*
+.env*
+.wrangler/
+.sites-runtime/
+.git/
+.next/
+.vinext/
+dist/
+work/
+exports/
+backups/
+*.sqlite*
+*.db
+*.pem
+*.key
+*.tsbuildinfo
