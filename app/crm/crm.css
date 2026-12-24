@@ -1,0 +1,956 @@
+.crm {
+  --ink: #21231f;
+  --quiet: #676a62;
+  --edge: #e5e4de;
+  --bronze: #84551a;
+  --cream: #f7f6f2;
+  color: var(--ink);
+  color-scheme: light;
+  background: var(--cream);
+  font:
+    400 15px/1.5 DM,
+    Arial,
+    sans-serif;
+  min-height: 100dvh;
+  letter-spacing: -0.012em;
+}
+.crm :is(h1, h2, h3) {
+  font-family: DM, Arial, sans-serif;
+  letter-spacing: -0.035em;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.22;
+}
+.crm h1 {
+  font-size: clamp(26px, 3vw, 36px);
+}
+.crm h2 {
+  font-size: 18px;
+}
+.crm h3 {
+  font-size: 17px;
+  margin-top: 15px;
+}
+.crm p {
+  color: var(--quiet);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  margin: 6px 0;
+  max-width: none;
+}
+.crm small {
+  display: block;
+  color: var(--quiet);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.crm button,
+.crm a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 9px;
+  font-weight: 600;
+  min-height: 40px;
+  line-height: 1.35;
+  text-align: center;
+}
+.crm button:hover,
+.crm a:hover {
+  color: var(--bronze);
+}
+.crm svg {
+  height: 18px;
+  width: 18px;
+  flex-shrink: 0;
+}
+.crm button:focus-visible,
+.crm input:focus,
+.crm textarea:focus,
+.crm select:focus,
+.crm a:focus-visible {
+  outline: 2px solid #c58b33;
+  outline-offset: 2px;
+}
+.crm .cPrimary,
+.crm .cSecondary {
+  padding: 10px 16px;
+  font-size: 14px;
+  border: 1px solid transparent;
+  min-height: 44px;
+}
+.crm .cPrimary {
+  background: #e6b968;
+  color: #261a08;
+  border-color: #d9ac5e;
+}
+.crm .cPrimary:hover {
+  background: #f1c77f;
+  color: #16130e;
+}
+.crm .cSecondary {
+  background: white;
+  color: var(--ink);
+  border-color: #d8d7cf;
+}
+.crm .cSecondary:hover,
+.crm .cIcon:hover {
+  background: #faf5eb;
+  border-color: #d0b88f;
+}
+.crm .cIcon {
+  width: 40px;
+  flex: none;
+}
+.cGate {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(ellipse at 55% 0%, #362e21, #121310 72%);
+}
+.cGate > div {
+  padding: 36px;
+  background: #1b1c19;
+  border: 1px solid #ffffff25;
+  color: white;
+  border-radius: 18px;
+  max-width: 410px;
+  width: 100%;
+}
+.cGate h1 {
+  margin: 34px 0 12px;
+}
+.cGate p {
+  color: #d1d0ca;
+}
+.cGate .cPrimary {
+  width: 100%;
+  margin-top: 26px;
+}
+.cApp {
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
+}
+.cSide {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 29px 16px 18px;
+  background: #171916;
+  color: #dddeda;
+}
+.crm .cLogo {
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-align: left;
+  font-weight: 800;
+  align-self: center;
+  color: #fff;
+}
+.cLogo b {
+  color: #e7bc71;
+}
+.cLogo small {
+  color: #cbc9c0;
+  font-size: 8.5px;
+  letter-spacing: 0.23em;
+  margin-top: 5px;
+}
+.cNav {
+  display: grid;
+  gap: 6px;
+  margin: 42px 0 20px;
+}
+.cNav button,
+.cBottom > a {
+  color: #c9cac5;
+  justify-content: flex-start;
+  padding: 13px 15px;
+  gap: 13px;
+  font-weight: 500;
+}
+.cNav button[aria-current],
+.cNav button:hover {
+  background: #352f23;
+  color: #f0ca84;
+}
+.cNav button span {
+  margin-left: auto;
+  background: #e8be72;
+  color: #2a1c0a;
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.cBottom {
+  margin-top: auto;
+  display: grid;
+  gap: 4px;
+}
+.cBottom > a {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.cBottom > div {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid #ffffff24;
+  padding: 20px 6px 0;
+  margin-top: 10px;
+  gap: 10px;
+  font-size: 14px;
+}
+.cBottom > div a {
+  margin-left: auto;
+  width: 36px;
+}
+.cBottom a:hover {
+  color: #f0ca84;
+}
+.cBottom small {
+  color: #a9aaa3;
+  font-size: 12px;
+}
+.cAvatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #f4ead6;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  color: #7a501b;
+}
+.cMain {
+  min-width: 0;
+}
+.cTop,
+.cHeading,
+.cSearch,
+.cCardTitle,
+.cPair,
+.cSheetHead,
+.cConcept,
+.cTotal > span,
+.cActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cTop {
+  height: 68px;
+  border-bottom: 1px solid var(--edge);
+  background: #fff;
+  padding-inline: clamp(18px, 3vw, 50px);
+  font-size: 14px;
+  color: #5c6059;
+}
+.cTop > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cTop > .cIcon:not(.cMenu) {
+  margin-left: auto;
+}
+.cTop .cDate {
+  border-left: 1px solid var(--edge);
+  padding-left: 22px;
+}
+.cTop .cMenu,
+.cApp .cVeil {
+  display: none;
+}
+.cContent {
+  max-width: 1420px;
+  margin-inline: auto;
+  padding: 32px clamp(18px, 3vw, 50px) 60px;
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cHeading small {
+  margin-top: 5px;
+  font-size: 14px;
+}
+.cActions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.cStats,
+.cDashboard,
+.cFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.cStats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cCard,
+.crm .cStat {
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  background: white;
+  min-width: 0;
+  box-shadow: 0 3px 5px #21180403;
+}
+.crm .cStat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 20px;
+  color: #232520;
+  gap: 2px;
+}
+.cStat span,
+.cStat small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 500;
+  color: #666a60;
+}
+.cStat span {
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.cStat svg {
+  color: #99702c;
+}
+.cStat strong {
+  font-weight: 700;
+  font-size: clamp(22px, 2vw, 31px);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  margin-bottom: 3px;
+}
+.cStat small {
+  margin-top: auto;
+  font-size: 12px;
+}
+.cStats .focus {
+  background: linear-gradient(110deg, #1a1c18, #343022);
+  color: white;
+  border-color: #252520;
+}
+.focus span,
+.focus svg {
+  color: #f0ca84;
+}
+.focus small {
+  color: #dad9ce;
+}
+.cStats button:hover {
+  border-color: #bca57a;
+  box-shadow: 0 4px 12px #2a1b0b0a;
+}
+.cCard {
+  padding: 6px 22px 10px;
+}
+.cCardTitle {
+  min-height: 60px;
+}
+.cCardTitle button,
+.crm .cAdd,
+.crm .cMore {
+  color: var(--bronze);
+  font-size: 14px;
+  flex: none;
+}
+.cChart {
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 38px,
+    var(--edge) 38px 39px
+  );
+  display: flex;
+  gap: 5%;
+  margin: 0 0 9px;
+  height: 157px;
+  align-items: flex-end;
+}
+.cChart > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 13%;
+}
+.cChart span {
+  background: #ebd0a0;
+  width: 72%;
+  max-width: 42px;
+  border-radius: 5px 5px 1px 1px;
+}
+.cChart > div:last-child span {
+  background: #bf8a35;
+}
+.cChart b,
+.cChart small {
+  font-size: 12px;
+  color: var(--quiet);
+  font-weight: 500;
+  text-transform: capitalize;
+}
+.cEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--quiet);
+  text-align: center;
+  padding: 28px 12px;
+  min-height: 148px;
+  font-size: 14px;
+  border-top: 1px solid var(--edge);
+}
+.cEmpty svg {
+  width: 27px;
+  height: 27px;
+  color: #a99776;
+}
+.crm .cRow,
+.crm .cPerson,
+.crm .cVisit,
+.cRequest {
+  display: grid;
+  align-items: center;
+  text-align: left;
+  gap: 16px;
+  border-top: 1px solid var(--edge);
+  padding: 15px 0;
+  border-radius: 0;
+  width: 100%;
+  font-weight: 400;
+}
+.crm .cRow {
+  grid-template-columns: minmax(0, 1fr) 120px minmax(150px, 24%) 18px;
+}
+.cFigure {
+  text-align: right;
+  font-weight: 700;
+}
+.crm .cPerson {
+  grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 18px;
+}
+.crm .cVisit {
+  grid-template-columns: 58px minmax(0, 1fr) 18px;
+}
+.cVisit > span:first-child {
+  background: #f7eedc;
+  color: var(--bronze);
+  font-weight: 700;
+  padding: 8px 0;
+  text-align: center;
+  border-radius: 8px;
+}
+.cRow span,
+.cPerson span,
+.cVisit span,
+.cSheetContent,
+.cRequest > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cRow small,
+.cPerson small,
+.cVisit small,
+.cRequest small {
+  margin-top: 4px;
+}
+.cRow > svg,
+.cPerson > svg,
+.cVisit > svg {
+  color: #92938a;
+}
+.cRequest {
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+}
+.cRequest p {
+  font-size: 14px;
+  max-height: 7.5em;
+  overflow: auto;
+}
+.cRequest a {
+  min-height: 0;
+  font-weight: 500;
+}
+.cBadge {
+  display: inline-block;
+  justify-self: start;
+  white-space: nowrap;
+  background: #f8edd6;
+  color: #805214;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 20px;
+}
+.cBadge.green {
+  background: #e1f3e9;
+  color: #166342;
+}
+.cBadge.red,
+.crm .cError {
+  background: #fce8e4;
+  color: #942c1e;
+}
+.cBadge.blue {
+  background: #e5eef9;
+  color: #265884;
+}
+.cSearch {
+  padding: 14px 0 18px;
+  align-items: center;
+}
+.cSearch label {
+  max-width: 470px;
+  flex: 1;
+  position: relative;
+}
+.cSearch svg {
+  position: absolute;
+  top: 14px;
+  left: 13px;
+  color: #70746a;
+}
+.crm :is(input, select, textarea) {
+  background-color: white;
+  border-color: #d8d9d1;
+  color: var(--ink);
+  border-radius: 8px;
+  font:
+    400 15px/1.4 DM,
+    sans-serif;
+  min-height: 45px;
+  padding-block: 11px;
+}
+.crm textarea {
+  resize: vertical;
+}
+.crm select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23666458' stroke-width='1.7' fill='none'/%3E%3C/svg%3E");
+  background-size: 20px;
+}
+.crm label {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cSearch input {
+  margin: 0;
+  padding-left: 39px;
+}
+.cSearch select {
+  margin: 0;
+  width: auto;
+  max-width: 200px;
+}
+.crm .cMore {
+  display: flex;
+  margin: 12px auto;
+}
+.cSheet {
+  width: min(730px, 94vw);
+  max-width: 100vw;
+  max-height: 92dvh;
+  background: white;
+  color: var(--ink);
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 20px 100px #0002;
+  overscroll-behavior: contain;
+}
+.cSheet::backdrop {
+  background: #0d110e99;
+  backdrop-filter: blur(4px);
+}
+.cSheetHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  border-bottom: 1px solid var(--edge);
+  padding: 14px 20px 14px 26px;
+}
+.cSheetHead h2 {
+  font-size: 22px;
+}
+.cSheetContent {
+  padding: 22px 26px 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.cSheet form {
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: grid;
+  gap: 17px;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cSheet form > .cPrimary {
+  justify-self: end;
+}
+.cSheet .cCardTitle {
+  min-height: 30px;
+}
+.cCustomer button {
+  font-size: 19px;
+}
+.cCustomer a {
+  min-height: 25px;
+}
+.cNotice,
+.cTotal,
+.cError {
+  padding: 16px 18px;
+  border-radius: 11px;
+  background: var(--cream);
+}
+.cNotice {
+  white-space: pre-line;
+  max-height: 150px;
+  overflow: auto;
+}
+.cPair {
+  align-items: flex-end;
+}
+.cPair label {
+  flex: 1;
+}
+.cLine {
+  display: grid;
+  grid-template-columns:
+    minmax(130px, 2fr) 76px minmax(100px, 1fr) minmax(105px, auto)
+    38px;
+  align-items: end;
+  gap: 8px;
+}
+.cLine + .cLine {
+  margin-top: 13px;
+}
+.cLine span {
+  padding: 12px 0;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+}
+.crm .cAdd {
+  justify-self: start;
+  min-height: 34px;
+}
+.cTotal span {
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+.cTotal strong {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.cConcept {
+  border-bottom: 1px solid var(--edge);
+  padding: 4px 0 12px;
+}
+.cConcept b {
+  flex: none;
+}
+.cSheet .cDanger {
+  color: #9c3423;
+  justify-self: start;
+  font-size: 14px;
+}
+.cSheet .cError {
+  position: sticky;
+  bottom: 0;
+  border-radius: 0;
+}
+.cToast {
+  position: fixed;
+  bottom: 22px;
+  right: 24px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  background: #1e3128;
+  color: white;
+  padding: 13px 18px;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px #0002;
+}
+@media (max-width: 1180px) {
+  .cStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cApp {
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
+  .cHeading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 960px) {
+  .cApp {
+    display: block;
+  }
+  .cSide {
+    display: none;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(285px, 85vw);
+    z-index: 12;
+  }
+  .cSide.visible {
+    display: flex;
+  }
+  .cApp .cVeil {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 11;
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    background: #15151277;
+  }
+  .cTop .cMenu {
+    display: flex;
+  }
+}
+@media (max-width: 740px) {
+  .cDashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cContent {
+    gap: 14px;
+    padding: 21px 15px 45px;
+  }
+  .cStats {
+    gap: 10px;
+  }
+  .cCard {
+    padding: 4px 15px 8px;
+  }
+  .cStat span {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .crm .cStat {
+    padding: 14px;
+  }
+  .cStat strong {
+    font-size: clamp(18px, 4vw, 23px);
+  }
+  .crm h2 {
+    font-size: 17px;
+  }
+  .crm .cPrimary,
+  .crm .cSecondary {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .cTop {
+    height: 58px;
+    padding-inline: 10px 16px;
+    gap: 6px;
+  }
+  .cTop .cDate {
+    padding-left: 12px;
+    font-size: 13px;
+  }
+  .crm :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .cRequest {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .cRequest .cBadge {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: start;
+  }
+  .cRequest > div {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .cRequest > div > b {
+    display: block;
+    padding-right: 112px;
+  }
+  .cRequest > .cSecondary {
+    grid-column: 1/-1;
+  }
+  .crm .cRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) 15px;
+    gap: 7px;
+  }
+  .cRow .cBadge {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .cRow .cFigure {
+    grid-row: 1/3;
+    grid-column: 2;
+    max-width: 41vw;
+  }
+  .cRow > svg {
+    grid-row: 1/3;
+    grid-column: 3;
+  }
+  .crm .cPerson {
+    grid-template-columns: 38px minmax(0, 1fr) 18px;
+    gap: 10px;
+  }
+  .cPerson > span:nth-child(3) {
+    display: none;
+  }
+  .cSearch {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cSearch label,
+  .cSearch select {
+    width: 100%;
+    max-width: none;
+  }
+  .cSheet {
+    margin: auto auto 0;
+    border-radius: 16px 16px 0 0;
+    width: 100vw;
+    max-height: 95dvh;
+  }
+  .cSheetHead {
+    padding: 10px 12px 10px 18px;
+  }
+  .cSheetContent {
+    padding: 18px 16px max(20px, env(safe-area-inset-bottom));
+  }
+  .cLine {
+    grid-template-columns: minmax(70px, 0.8fr) minmax(100px, 1.2fr) minmax(
+        86px,
+        auto
+      );
+    border-bottom: 1px solid var(--edge);
+    padding-bottom: 15px;
+  }
+  .cLine > label:first-child {
+    grid-row: 1;
+    grid-column: 1/-1;
+  }
+  .cLine > label:first-child input {
+    padding-right: 42px;
+  }
+  .cLine > .cIcon {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    margin-bottom: 3px;
+  }
+  .cLine span {
+    max-width: 26vw;
+  }
+  .cPair {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cPair label {
+    flex-basis: 100%;
+  }
+  .cPair .cSecondary {
+    min-height: 36px;
+  }
+  .cSheet form > .cPrimary {
+    justify-self: stretch;
+  }
+  .cActions > .cPrimary,
+  .cActions > .cSecondary {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .cHeading .cActions {
+    width: 100%;
+  }
+  .cConcept {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 505px) {
+  .cHeading .cActions {
+    gap: 7px;
+  }
+  .cFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .crm .cHeading .cActions button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .cHeading .cActions svg {
+    width: 16px;
+  }
+  .cStat span {
+    margin-bottom: 7px;
+  }
+  .cStat svg {
+    display: none;
+  }
+  .cCardTitle {
+    gap: 6px;
+  }
+  .cCardTitle button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .cHeading .cActions svg {
+    display: none;
+  }
+  .cLine {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 80px;
+  }
+  .cStats .cStat {
+    padding: 11px;
+  }
+  .cStat span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .cTop > span:first-of-type {
+    white-space: nowrap;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .cTop .cDate {
+    padding-left: 6px;
+    font-size: 12px;
+  }
+  .cTop {
+    gap: 3px;
+    padding: 0 8px;
+  }
+  .cStat strong {
+    font-size: clamp(16px, 4.4vw, 18px);
+  }
+}
+@media (max-width: 349px) {
+  .cTop .cDate {
+    display: none;
+  }
+}
