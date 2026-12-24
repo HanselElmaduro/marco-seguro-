@@ -105,6 +105,9 @@ export default function Admin({
       <h2>
         Marco <em>Seguro</em>
       </h2>
+      <a href="/crm" className="btn">
+        Abrir CRM y facturación
+      </a>
       <div className="filters">
         {(["orders", "services", "projects", "brands", "social"] as const).map(
           (t, i) => (
@@ -137,6 +140,12 @@ export default function Admin({
                 <h3>{o.name}</h3>
                 <a href={"tel:" + o.phone}>{o.phone}</a>
                 <p>{o.details}</p>
+                <a
+                  className="textLink"
+                  href={"/crm?solicitud=" + encodeURIComponent(o.id)}
+                >
+                  Ver en CRM
+                </a>
               </div>
               <select
                 aria-label={"Estado de solicitud de " + o.name}

@@ -1,2 +1,4 @@
 # Solo para desarrollo local. No subir .dev.vars a GitHub.
-ADMIN_EMAIL=
+ADMIN_EMAIL=seedy@sites.test
+# Correos de prueba separados por comas para el rol de ventas
+CRM_SALES_EMAILS=
