@@ -15,8 +15,10 @@ Necesitas Git, Node.js 22.13 o superior y npm. Abre una terminal en la carpeta d
 ```sh
 git clone https://github.com/HanselElmaduro/marco-seguro-.git
 cd marco-seguro-
+git switch feature/crm
 npm ci
 npm run db:local
+npm run crm:setup
 npm run dev
 ```
 
@@ -26,13 +28,9 @@ La base de datos de desarrollo se crea en `.wrangler/state`. El catálogo inicia
 
 ## Acceso al CRM
 
-En desarrollo, antes de ejecutar `npm run dev`, prepara el perfil de prueba desde PowerShell.
+Abre [el CRM local](http://localhost:5173/crm). La primera vez, introduce el código privado que imprime `npm run crm:setup` y elige tu usuario y contraseña. Guarda tus credenciales en un lugar seguro. El código solo sirve para crear la primera cuenta de propietario en esa base de datos. Después inicia sesión con tu usuario y contraseña. En **Mi cuenta** puedes cambiarlos y gestionar los accesos de Ventas.
 
-```powershell
-if (!(Test-Path .dev.vars)) { Copy-Item .dev.vars.example .dev.vars }
-```
-
-Abre [el CRM local](http://127.0.0.1:5173/crm) y pulsa **Entrar con ChatGPT**. El servidor de desarrollo simula una cuenta local. Si ya tenías un archivo `.dev.vars`, comprueba que `ADMIN_EMAIL` corresponda a `seedy@sites.test` solo en desarrollo. Guarda los secretos y los datos reales fuera de Git.
+Desde **Galería web → Nuevo álbum**, combina fotos y videos, elige la portada y guarda un borrador o pulsa **Publicar en la web**. Los álbumes publicados aparecen en **Trabajos realizados** y los cuatro primeros se muestran en Inicio. Las cargas locales solo aparecen en la web local.
 
 Consulta la [guía del CRM](docs/crm.md) para configurar permisos y probar el proceso de facturación.
 
@@ -46,10 +44,9 @@ Consulta la [guía del CRM](docs/crm.md) para configurar permisos y probar el pr
 | [Cotización](app/cotizacion/page.tsx) | Revisar servicios, añadir datos de contacto y enviar una solicitud. |
 | [Nosotros](app/nosotros/page.tsx) y [Contacto](app/contacto/page.tsx) | Ver información del negocio, la ubicación y los canales de contacto. |
 | [Administración](app/admin/page.tsx) | Gestionar solicitudes, servicios, proyectos, logos y redes con acceso de propietario. |
+| [CRM](app/crm/) | Publicar álbumes, administrar accesos, gestionar clientes, emitir documentos, consultar saldos y programar trabajos. |
 
 La selección de servicios se conserva en el navegador. Al enviar el formulario, el servidor guarda una solicitud en D1. El enlace a WhatsApp abre un mensaje que el visitante puede revisar y enviar por separado.
-
-| [CRM](app/crm/) | Atender solicitudes, gestionar clientes, emitir documentos, consultar saldos y programar trabajos. |
 
 ## Organización del proyecto
 
@@ -71,7 +68,7 @@ npm run typecheck
 npm run build
 ```
 
-Las pruebas cubren cálculos, estados, restricciones de la base de datos y generación de PDF. TypeScript comprueba los tipos. La compilación genera los archivos estáticos y el Worker en `dist/`. Para probar la compilación localmente, ejecuta `npm run start`. La simulación de inicio de sesión se usa con `npm run dev`.
+Las pruebas cubren credenciales, formatos de archivos, cálculos, estados, restricciones de la base de datos y generación de PDF. TypeScript comprueba los tipos. La compilación genera los archivos estáticos y el Worker en `dist/`. Para probar la compilación localmente, ejecuta `npm run start`.
 
 ## Alcance
 

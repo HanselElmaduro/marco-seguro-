@@ -1,12 +1,35 @@
-import { env } from "cloudflare:workers";
-import { getChatGPTUser } from "../chatgpt-auth";
+import { cookies } from "next/headers";
+import { eq, gt, and } from "drizzle-orm";
+import { getDb } from "@/db";
+import { accounts, sessions } from "@/db/schema";
+import { digest } from "./credentials";
 
-export async function isOwner() {
-  const user = await getChatGPTUser();
-  const owner = (env as { ADMIN_EMAIL?: string }).ADMIN_EMAIL;
-  return Boolean(
-    owner && user && user.email.toLowerCase() === owner.toLowerCase(),
+export const cookieName = "ms_crm";
+export async function currentSession() {
+  const token = (await cookies()).get(cookieName)?.value;
+  if (!token || !/^[a-zA-Z0-9_-]{43}$/.test(token)) return null;
+  return (
+    (await getDb()
+      .select({
+        id: accounts.id,
+        username: accounts.username,
+        role: accounts.role,
+        digest: sessions.digest,
+        expires: sessions.expires,
+      })
+      .from(sessions)
+      .innerJoin(accounts, eq(accounts.id, sessions.account))
+      .where(
+        and(
+          eq(sessions.digest, digest(token)),
+          gt(sessions.expires, Date.now()),
+        ),
+      )
+      .get()) ?? null
   );
+}
+export async function isOwner() {
+  return (await currentSession())?.role === "Propietario";
 }
 export function localWrite(req: Request) {
   const origin = req.headers.get("origin");

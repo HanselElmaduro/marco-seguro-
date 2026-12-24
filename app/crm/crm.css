@@ -954,3 +954,365 @@
     display: none;
   }
 }
+/* Acceso, cuentas y publicación de trabajos */
+.msAccess {
+  display: grid;
+  grid-template-columns: minmax(320px, 1.13fr) minmax(460px, 1fr);
+}
+.msAccessPhoto {
+  background:
+    linear-gradient(180deg, #10100ef2, transparent 43%, #120d0845),
+    url(/img/terraza.webp) center/cover;
+  min-height: 100%;
+  padding: clamp(28px, 4vw, 65px);
+}
+.msAccessMain {
+  display: grid;
+  place-items: center;
+  padding: 46px 28px;
+}
+.msAccessMain > div {
+  width: min(100%, 404px);
+  min-width: 0;
+}
+.msAccess .msKicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--bronze);
+  font-weight: 700;
+  margin-bottom: 13px;
+}
+.msAccess h1 {
+  font:
+    500 clamp(35px, 3.5vw, 52px)/1.1 Play,
+    Georgia,
+    serif;
+  letter-spacing: -0.048em;
+}
+.msAccess p {
+  margin: 14px 0 25px;
+}
+.msAccess .msBack {
+  color: var(--bronze);
+  display: flex;
+  margin-top: 22px;
+  font-size: 14px;
+}
+.crm :is(.msAccessMain, .msAccounts, .msEditor) form {
+  padding: 0;
+  border: none;
+  background: transparent;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+  gap: 18px;
+}
+.crm :is(.msAccessMain, .msAccounts) form small {
+  margin-top: -12px;
+}
+.msSecret {
+  position: relative;
+  display: block;
+}
+.msSecret input {
+  padding-right: 52px;
+}
+.msSecret button {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--quiet);
+  width: 42px;
+}
+.msAccess form .cPrimary {
+  margin-top: 6px;
+  min-height: 49px;
+}
+.msAccess .cError {
+  margin-bottom: 14px;
+}
+.msAccess code {
+  font-weight: bold;
+}
+.cSide .msExit {
+  width: 38px;
+  flex: none;
+  margin-left: auto;
+  color: #f4e7ca;
+}
+.cSide .msExit:hover {
+  background: #39362b;
+  color: #f7cf84;
+}
+.cBottom > div > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.msAccounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.msAccounts > .cError,
+.msAccounts > .cNotice {
+  grid-column: 1/-1;
+}
+.msAccounts > .cNotice,
+.msSuccess {
+  background: #e1f3e9;
+  color: #166342;
+  padding: 16px 18px;
+  border-radius: 10px;
+}
+.msAccounts .cCard,
+.msEditor {
+  padding: 24px;
+}
+.msAccounts p {
+  margin: 9px 0 20px;
+  font-size: 14px;
+}
+.msAccounts h3 {
+  margin-block: 24px 14px;
+}
+.msTeam {
+  border-bottom: 1px solid var(--edge);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.msTeam button {
+  flex: none;
+}
+.crm .msTeam .cDanger,
+.msEditor .cDanger {
+  color: #9c3423;
+  font-size: 13px;
+}
+.msTabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid #d6d5cd;
+}
+.msTabs button {
+  border-radius: 0;
+  color: var(--quiet);
+  font-size: 14px;
+  padding: 0 1px 8px;
+  border-bottom: 2px solid transparent;
+}
+.msTabs button[aria-pressed="true"] {
+  color: var(--bronze);
+  border-color: var(--bronze);
+}
+.msAlbumGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(275px, 100%), 1fr));
+  gap: 18px;
+}
+.msAlbum {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.msAlbum > div:not(.msCover) {
+  padding: 18px;
+}
+.msAlbum h2 {
+  margin: 4px 0 10px;
+  overflow-wrap: anywhere;
+}
+.msAlbum > .cActions {
+  margin-top: auto;
+  padding-top: 0 !important;
+}
+.msAlbum .cActions button {
+  flex: 1;
+}
+.msCover {
+  position: relative;
+  aspect-ratio: 1.6;
+  background: #252922;
+  color: #f6dcaa;
+  display: grid;
+  place-items: center;
+}
+.msCover > svg {
+  width: 38px;
+  height: 38px;
+}
+.msCover > img,
+.msCover > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.msCounts {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  right: 12px;
+  bottom: 12px;
+  color: white;
+  background: #121212d6;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.msCounts svg {
+  width: 15px;
+}
+.msCounts svg:nth-child(2) {
+  margin-left: 5px;
+}
+.msEmpty {
+  text-align: center;
+  padding: 52px 18px;
+}
+.msEmpty > svg {
+  width: 44px;
+  height: 44px;
+  color: var(--bronze);
+  margin-bottom: 12px;
+}
+.msEmpty p {
+  max-width: 410px;
+  margin: 10px auto 24px;
+}
+.msEditor .cCardTitle {
+  min-height: 42px;
+  margin-bottom: 14px;
+}
+.msDrop {
+  border-radius: 14px;
+  padding: 30px 12px;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  border: 1px dashed #b69152;
+  background: #fcf8ef;
+  text-align: center;
+}
+.msDrop:focus-within,
+.msDrop:hover {
+  background: #fff2d7;
+  outline: 1px solid var(--bronze);
+}
+.msDrop input {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.msDrop svg {
+  width: 32px;
+  height: 32px;
+  color: var(--bronze);
+}
+.msFiles {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+}
+.msFiles > div {
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--cream);
+  border: 1px solid var(--edge);
+}
+.msFiles :is(video, img) {
+  width: 100%;
+  height: 180px;
+  background: #191b18;
+  object-fit: contain;
+}
+.msFiles > div > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 10px;
+  font-size: 13px;
+  color: var(--bronze);
+}
+.msFiles button {
+  width: 42px;
+}
+.msEditor .cActions {
+  justify-content: flex-end;
+}
+.msEditor .cActions .cDanger {
+  margin-right: auto;
+  order: -1;
+}
+@media (max-width: 960px) {
+  .msAccess {
+    grid-template-columns: 1fr;
+    grid-template-rows: 145px 1fr;
+  }
+  .msAccessPhoto {
+    padding: 30px;
+    display: flex;
+    align-items: center;
+    background-position: center 47%;
+    background-image:
+      linear-gradient(95deg, #151410ed, transparent), url(/img/terraza.webp);
+  }
+  .msAccessMain {
+    padding: 32px 22px;
+    align-items: start;
+  }
+}
+@media (max-width: 740px) {
+  .msAccounts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .msAccounts .cCard,
+  .msEditor {
+    padding: 18px;
+  }
+  .msEditor .cActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .msEditor .cActions .cDanger {
+    margin-inline: auto;
+    order: 1;
+  }
+  .msDrop small {
+    font-size: 12px;
+  }
+  .msTabs {
+    gap: 14px;
+  }
+  .msTabs button {
+    font-size: 13px;
+  }
+  .msAccess {
+    grid-template-rows: 112px 1fr;
+  }
+  .msAccessPhoto {
+    padding: 22px;
+  }
+  .msAccessMain {
+    display: flex;
+    justify-content: center;
+  }
+  .msAccessPhoto .cLogo {
+    font-size: 16px;
+  }
+}

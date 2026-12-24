@@ -10,14 +10,35 @@ Desde una copia local del repositorio, abre la terminal de PowerShell en la raí
 git fetch origin
 git switch feature/crm
 npm.cmd ci
-if (!(Test-Path .dev.vars)) { Copy-Item .dev.vars.example .dev.vars }
 npm.cmd run db:local
+npm.cmd run crm:setup
 npm.cmd run dev
 ```
 
-Abre [el CRM](http://127.0.0.1:5173/crm) y pulsa **Entrar con ChatGPT**. Si el servidor muestra otro puerto, usa el que indique. Para volver a abrirlo basta con `npm.cmd run dev`. El panel anterior conserva el enlace **Abrir CRM y facturación**.
+Si ya tienes abierta la rama `feature/crm`, detén el servidor con Ctrl+C y ejecuta lo siguiente en la terminal del proyecto.
 
-El acceso simulado del servidor de desarrollo usa `seedy@sites.test`. Para probar el rol de Ventas, cambia temporalmente el correo local de propietario por otro de prueba, coloca `seedy@sites.test` en `CRM_SALES_EMAILS` y reinicia el servidor. No uses la cuenta de prueba en producción.
+```powershell
+git pull --ff-only origin feature/crm
+npm.cmd run db:local
+npm.cmd run crm:setup
+npm.cmd run dev
+```
+
+Si se pide confirmar las migraciones locales, pulsa Y y Enter. Copia el código privado que imprime la terminal y abre [el CRM](http://localhost:5173/crm) o la dirección y puerto indicados por el servidor, añadiendo `/crm`. Elige un usuario de 3 a 32 caracteres y una contraseña de 12 a 128 caracteres. El usuario se guarda en minúsculas. No compartas el código ni subas `.dev.vars` a Git.
+
+El primer registro crea la única cuenta de propietario. A partir de entonces solo necesitas `npm.cmd run dev` para arrancar el servidor y tu usuario y contraseña para entrar. Guarda la contraseña en un gestor. El código de activación no restablece la contraseña. No hay recuperación por correo.
+
+En **Mi cuenta**, confirma tu contraseña actual para editar tu usuario o clave. Al guardar se cierran las demás sesiones. Cada sesión dura ocho horas. Usa el botón de salida junto al nombre de usuario para cerrarla antes.
+
+## Publicar fotos y videos
+
+1. Abre **Galería web → Nuevo álbum**. Pon un título, selecciona un servicio y añade una descripción si lo deseas.
+2. Elige o arrastra hasta 20 archivos por álbum. Se admiten JPG, PNG, WebP, MP4 y WebM de hasta 25 MB por archivo. Utiliza material que tengas permiso de publicar.
+3. Revisa las vistas previas y marca la portada con la estrella. Para cambiar la portada por un archivo recién añadido a un álbum existente, guarda el borrador y vuelve a editarlo.
+4. **Guardar borrador** mantiene el álbum privado. **Publicar en la web** lo coloca al principio de [Trabajos realizados](http://localhost:5173/proyectos) y entre los cuatro destacados de Inicio. Usa **Ver galería** para comprobarlo.
+5. Para modificar un álbum publicado, pulsa **Retirar de la web**. Podrás editarlo, eliminarlo o volver a publicarlo. Los trabajos originales de la página se conservan.
+
+El sitio local y el publicado tienen bases de datos y archivos separados. Cuando la versión esté desplegada, entra en el CRM del dominio público para publicar allí.
 
 ## De una consulta a una instalación
 
@@ -38,8 +59,10 @@ El acceso simulado del servidor de desarrollo usa `seedy@sites.test`. Para proba
 | Emitir cotizaciones y facturas internas, descargar PDF y programar instalaciones | Sí | Sí |
 | Registrar abonos o anular documentos sin abonos ni factura asociada | Sí | No |
 | Administrar el catálogo público | Sí | No |
+| Publicar fotos y videos o gestionar cuentas de Ventas | Sí | No |
+| Cambiar las propias credenciales | Sí | Sí |
 
-El propietario se configura con `ADMIN_EMAIL`. Para habilitar Ventas usa `CRM_SALES_EMAILS` con una lista de correos autorizados separados por comas. Los permisos se verifican en el servidor. No añadas estas credenciales de producción al repositorio.
+El propietario crea los usuarios desde **Mi cuenta → Equipo de ventas**. Cada persona puede cambiar su contraseña al entrar. **Retirar acceso** elimina la cuenta de Ventas y sus sesiones.
 
 ## Datos y alcance
 
@@ -50,5 +73,7 @@ Los documentos son de uso interno. No se generan NCF ni e-CF, no se calculan imp
 ## Verificación antes del despliegue
 
 - Ejecuta `npm run test:crm`, `npm run typecheck` y `npm run build`. Las pruebas automáticas usan SQLite en memoria y datos ficticios.
-- Antes de publicar, verifica la pasarela de identidad, configura los correos autorizados y aplica las migraciones pendientes en la base D1 del entorno de destino. No expongas directamente el Worker a cabeceras de identidad enviadas por el visitante.
+- Aplica las migraciones D1 pendientes, incluida [0002_accounts_gallery.sql](../drizzle/0002_accounts_gallery.sql), y configura los enlaces `DB` y `BUCKET`. Mantén el bucket R2 privado. Los archivos de la galería se sirven a través de la API, que comprueba la visibilidad de cada álbum.
+- Configura `CRM_SETUP_CODE` como secreto del servidor con un valor aleatorio exclusivo de ese entorno de 20 a 256 caracteres. Crea el propietario por HTTPS y retira el secreto después de activar la cuenta. El acceso anterior por correo simulado ya no está habilitado.
+- Prueba el acceso y la publicación en el entorno de destino. Comprueba la compatibilidad con Node.js y que el tiempo de CPU del Worker admita la verificación de contraseñas con scrypt.
 - El CRM descarga el conjunto de datos autorizado al abrir la sesión. Para volúmenes grandes conviene trasladar la búsqueda y la paginación al servidor.

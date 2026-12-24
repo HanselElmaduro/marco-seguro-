@@ -1,7 +1,7 @@
 import { getDb } from "@/db";
 import { content } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import { initial } from "@/app/data";
+
+import { readCatalog } from "../catalog";
 import { isOwner, localWrite, invalid, denied } from "../access";
 import { z } from "zod";
 export const dynamic = "force-dynamic";
@@ -27,17 +27,9 @@ const schema = z.object({
     .optional(),
   brands: z.array(item).max(50).optional(),
 });
-async function read() {
-  const row = await getDb()
-    .select()
-    .from(content)
-    .where(eq(content.id, "catalog"))
-    .get();
-  return row ? JSON.parse(row.value) : initial;
-}
 export async function GET() {
   return Response.json(
-    { catalog: await read(), owner: await isOwner() },
+    { catalog: await readCatalog(), owner: await isOwner() },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

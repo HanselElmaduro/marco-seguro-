@@ -218,7 +218,25 @@ export default function Portfolio({
     null,
   );
   const [limit, expand] = useState(9);
-  const albums = [...works, ...projects.map(fromCatalog)];
+  const [published, publish] = useState<Album[]>([]);
+  useEffect(() => {
+    let live = true;
+    const refresh = () =>
+      fetch("/api/galeria", { cache: "no-store" })
+        .then(async (r) => {
+          if (!r.ok) return;
+          const payload = (await r.json()) as { albums: Album[] };
+          if (live && Array.isArray(payload.albums)) publish(payload.albums);
+        })
+        .catch(() => {});
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  const albums = [...published, ...works, ...projects.map(fromCatalog)];
   const matching = albums.filter((a) => !category || a.category === category);
   const videos = matching.flatMap((album) =>
     album.shots.filter((s) => s.video).map((shot) => ({ shot, album })),

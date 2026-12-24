@@ -576,12 +576,8 @@ export default function Site({ page }: { page: string }) {
                 <>
                   <h2>Administración</h2>
                   <p>Acceso reservado al propietario de Marco Seguro.</p>
-                  <a
-                    className="btn"
-                    target="_top"
-                    href="/signin-with-chatgpt?return_to=%2Fadmin"
-                  >
-                    Entrar con ChatGPT
+                  <a className="btn" target="_top" href="/crm?volver=admin">
+                    Entrar con usuario y contraseña
                   </a>
                 </>
               )}

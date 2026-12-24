@@ -71,3 +71,49 @@ export const payments = sqliteTable(
   },
   (t) => [index("crm_payment_invoice").on(t.invoice)],
 );
+
+export const accounts = sqliteTable("crm_accounts", {
+  id: text("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  role: text("role", { enum: ["Propietario", "Ventas"] }).notNull(),
+});
+export const sessions = sqliteTable(
+  "crm_sessions",
+  {
+    digest: text("digest").primaryKey(),
+    account: text("account")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    expires: integer("expires").notNull(),
+  },
+  (t) => [
+    index("sessions_account").on(t.account),
+    index("sessions_expiration").on(t.expires),
+  ],
+);
+export const attempts = sqliteTable("crm_attempts", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  expires: integer("expires").notNull(),
+});
+export const galleries = sqliteTable("web_galleries", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  category: text("category").notNull(),
+  description: text("description").notNull(),
+  published: integer("published", { mode: "boolean" }).notNull().default(false),
+  updated: integer("updated").notNull(),
+});
+export const uploads = sqliteTable(
+  "web_uploads",
+  {
+    id: text("id").primaryKey(),
+    gallery: text("gallery")
+      .notNull()
+      .references(() => galleries.id, { onDelete: "cascade" }),
+    mime: text("mime").notNull(),
+    position: integer("position").notNull(),
+  },
+  (t) => [index("web_gallery_uploads").on(t.gallery)],
+);

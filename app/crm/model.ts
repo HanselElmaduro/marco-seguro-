@@ -6,6 +6,8 @@ export type Line = Doc["items"][number];
 export type Payment = typeof payments.$inferSelect;
 export type Data = {
   role: "Propietario" | "Ventas";
+  username?: string;
+  expires?: number;
   clients: Customer[];
   docs: Doc[];
   payments: Payment[];

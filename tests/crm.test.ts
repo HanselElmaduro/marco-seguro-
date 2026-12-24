@@ -1,3 +1,5 @@
+import { hashPassword, verifyPassword } from "../app/api/credentials";
+import { matchesMedia } from "../app/gallery";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -135,4 +137,56 @@ test("Genera archivos PDF válidos con logo, acentos y varias páginas", async (
     ),
   );
   assert.ok(long.getPageCount() > 1);
+});
+
+test("Las contraseñas usan una sal distinta y se verifican sin guardarlas en claro", () => {
+  const example = "Credencial de prueba 123";
+  const stored = hashPassword(example);
+  assert.notEqual(stored, hashPassword(example));
+  assert.ok(!stored.includes(example));
+  assert.equal(verifyPassword(example, stored), true);
+  assert.equal(verifyPassword(example + "x", stored), false);
+  assert.equal(verifyPassword(example, undefined), false);
+});
+
+test("Los álbumes nacen privados y al retirar una cuenta se revocan sus sesiones", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys = ON");
+    db.exec(readFileSync("drizzle/0002_accounts_gallery.sql", "utf8"));
+    db.exec(
+      "INSERT INTO crm_accounts VALUES ('a','ana','hash','Ventas'); INSERT INTO crm_sessions VALUES ('token','a',123);",
+    );
+    assert.throws(
+      () =>
+        db.exec("INSERT INTO crm_accounts VALUES ('b','ana','hash','Ventas')"),
+      /UNIQUE/,
+    );
+    db.exec("DELETE FROM crm_accounts WHERE id='a'");
+    assert.equal(db.prepare("SELECT * FROM crm_sessions").get(), undefined);
+    db.exec(
+      "INSERT INTO web_galleries(id,title,category,description,updated) VALUES ('g','Prueba','puertas','',1);INSERT INTO web_uploads VALUES ('prueba','g','image/jpeg',1)",
+    );
+    assert.equal(
+      db.prepare("SELECT published FROM web_galleries").get()?.published,
+      0,
+    );
+    db.exec("DELETE FROM web_galleries WHERE id='g'");
+    assert.equal(db.prepare("SELECT * FROM web_uploads").get(), undefined);
+  } finally {
+    db.close();
+  }
+});
+
+test("La galería contrasta el formato declarado con la cabecera del archivo", () => {
+  const photo = readFileSync("public/obras/01.webp");
+  const video = readFileSync("public/obras/74.mp4");
+  assert.equal(matchesMedia(photo, "image/webp"), true);
+  assert.equal(matchesMedia(video, "video/mp4"), true);
+  assert.equal(matchesMedia(video, "image/webp"), false);
+  assert.equal(matchesMedia(photo, "video/mp4"), false);
+  assert.equal(
+    matchesMedia(Buffer.from("<html>archivo inválido</html>"), "image/jpeg"),
+    false,
+  );
 });

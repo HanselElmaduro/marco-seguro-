@@ -1,4 +1,3 @@
-# Solo para desarrollo local. No subir .dev.vars a GitHub.
-ADMIN_EMAIL=seedy@sites.test
-# Correos de prueba separados por comas para el rol de ventas
-CRM_SALES_EMAILS=
+# Solo en desarrollo. Ejecuta npm run crm:setup para generar la clave local.
+# No copies la clave a GitHub ni a capturas de pantalla.
+CRM_SETUP_CODE=

@@ -1,11 +1,10 @@
-import { env } from "cloudflare:workers";
 import { desc, eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { clients, documents, payments, requests } from "@/db/schema";
-import { getChatGPTUser } from "../../chatgpt-auth";
+
 import { jobs, methods, subtotal, day, type Doc } from "../../crm/model";
-import { localWrite } from "../access";
+import { currentSession, localWrite } from "../access";
 
 export const dynamic = "force-dynamic";
 const reply = (value: unknown, status = 200) =>
@@ -15,26 +14,10 @@ const reply = (value: unknown, status = 200) =>
   });
 const error = (message: string, status = 400) =>
   reply({ error: message }, status);
-async function role() {
-  const user = await getChatGPTUser();
-  if (!user?.email) return null;
-  const email = user.email.trim().toLowerCase();
-  const config = env as { ADMIN_EMAIL?: string; CRM_SALES_EMAILS?: string };
-  if (email && config.ADMIN_EMAIL?.trim().toLowerCase() === email)
-    return "Propietario";
-  if (
-    email &&
-    config.CRM_SALES_EMAILS?.split(",").some(
-      (x) => x.trim().toLowerCase() === email,
-    )
-  )
-    return "Ventas";
-  return "denied";
-}
 export async function GET() {
-  const access = await role();
-  if (!access || access === "denied")
-    return error("Acceso restringido", access ? 403 : 401);
+  const session = await currentSession();
+  const access = session?.role;
+  if (!access) return error("Acceso restringido", 401);
   try {
     const db = getDb();
     const [customers, docs, paid, orders] = await db.batch([
@@ -45,6 +28,8 @@ export async function GET() {
     ]);
     return reply({
       role: access,
+      username: session.username,
+      expires: session.expires,
       clients: customers,
       docs,
       payments: paid,
@@ -110,8 +95,9 @@ const command = z.discriminatedUnion("action", [
 ]);
 export async function POST(req: Request) {
   if (!localWrite(req)) return error("Origen no permitido", 403);
-  const access = await role();
-  if (!access || access === "denied") return error("Acceso restringido", 403);
+  const session = await currentSession();
+  const access = session?.role;
+  if (!access) return error("Acceso restringido", 403);
   const parsed = command.safeParse(await req.json().catch(() => null));
   if (!parsed.success)
     return error("Revisa los campos, las fechas y los importes.");
@@ -249,16 +235,14 @@ export async function POST(req: Request) {
         return reply({ id: op.id });
       }
       // D1 trigger also checks the balance at insert time, even with concurrent payments.
-      await db
-        .insert(payments)
-        .values({
-          id: op.token,
-          invoice: op.id,
-          amount: op.amount,
-          method: op.method,
-          reference: op.reference,
-          created,
-        });
+      await db.insert(payments).values({
+        id: op.token,
+        invoice: op.id,
+        amount: op.amount,
+        method: op.method,
+        reference: op.reference,
+        created,
+      });
       return reply({ id: op.id }, 201);
     }
     const available = and(

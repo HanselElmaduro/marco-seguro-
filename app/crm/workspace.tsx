@@ -22,7 +22,8 @@ import {
   Pencil,
   LogOut,
   FileCheck2,
-  ShieldCheck,
+  Images,
+  Settings2,
   Phone,
   TriangleAlert,
 } from "lucide-react";
@@ -42,6 +43,8 @@ import {
 import { ClientForm, Editor, PayForm, JobForm, type Write } from "./forms";
 import type { Order } from "../data";
 
+import { Login, Account, session } from "./account";
+import { Publications } from "./publications";
 const sections = [
   "Resumen",
   "Solicitudes",
@@ -49,6 +52,8 @@ const sections = [
   "Cotizaciones",
   "Facturas",
   "Instalaciones",
+  "Galería web",
+  "Mi cuenta",
 ] as const;
 const icons = [
   LayoutDashboard,
@@ -57,6 +62,8 @@ const icons = [
   FileText,
   ReceiptText,
   CalendarDays,
+  Images,
+  Settings2,
 ];
 type Section = (typeof sections)[number];
 type Modal =
@@ -184,54 +191,36 @@ export default function Workspace() {
       .then(set)
       .catch(() => set("failed"));
   }, []);
-  if (!data || typeof data === "string")
+  useEffect(() => {
+    if (!data || typeof data === "string" || !data.expires) return;
+    const end = setTimeout(
+      () => set("login"),
+      Math.max(0, data.expires - Date.now()),
+    );
+    const check = () => {
+      if (!document.hidden)
+        session()
+          .then((s) => {
+            if (s.username !== data.username) set("login");
+          })
+          .catch(() => set("failed"));
+    };
+    window.addEventListener("pageshow", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearTimeout(end);
+      window.removeEventListener("pageshow", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [data]);
+  if (data === "login" || data === "denied") return <Login />;
+  if (!data || data === "failed")
     return (
       <div className="crm cGate">
         <div>
           <Logo />
-          <h1>
-            {!data
-              ? "Cargando…"
-              : data === "login"
-                ? "Acceso al CRM"
-                : data === "denied"
-                  ? "Acceso restringido"
-                  : "No se pudo conectar"}
-          </h1>
-          {data === "login" && (
-            <>
-              <p>Inicia sesión con la cuenta autorizada de Marco Seguro.</p>
-              <a
-                className="cPrimary"
-                target="_top"
-                href={
-                  "/signin-with-chatgpt?return_to=" +
-                  encodeURIComponent(
-                    "/crm" +
-                      (target
-                        ? "?solicitud=" + encodeURIComponent(target)
-                        : ""),
-                  )
-                }
-              >
-                <ShieldCheck />
-                Entrar con ChatGPT
-              </a>
-            </>
-          )}
-          {data === "denied" && (
-            <>
-              <p>Esta cuenta no tiene acceso al panel.</p>
-              <a
-                className="cPrimary"
-                target="_top"
-                href="/signout-with-chatgpt?return_to=%2Fcrm"
-              >
-                Cambiar de cuenta
-              </a>
-            </>
-          )}
-          {data === "failed" && (
+          <h1>{data ? "No se pudo conectar" : "Cargando…"}</h1>
+          {data && (
             <>
               <p>Verifica la conexión y las migraciones del CRM.</p>
               <button className="cPrimary" onClick={() => location.reload()}>
@@ -358,6 +347,9 @@ function Panel({
         id: string | number;
         error?: string;
       };
+      if (response.status === 403 || response.status === 401) {
+        await reload();
+      }
       if (!response.ok) throw Error(result.error || "No se pudo guardar.");
       await reload();
       after(result.id);
@@ -483,6 +475,7 @@ function Panel({
       <Logo />
       <div className="cNav" role="navigation" aria-label="Secciones del CRM">
         {sections.map((name, i) => {
+          if (name === "Galería web" && !owner) return null;
           const Icon = icons[i];
           return (
             <button
@@ -511,15 +504,23 @@ function Panel({
         <div>
           <span className="cAvatar">MS</span>
           <span>
-            Marco Seguro<small>{role}</small>
+            {data.username}
+            <small>{role}</small>
           </span>
-          <a
+          <button
+            className="msExit"
             aria-label="Cerrar sesión"
-            target="_top"
-            href="/signout-with-chatgpt?return_to=%2Fcrm"
+            title="Cerrar sesión"
+            disabled={busy}
+            onClick={() =>
+              work(async () => {
+                await session({ action: "logout" });
+                location.replace("/crm");
+              })
+            }
           >
             <LogOut />
-          </a>
+          </button>
         </div>
       </div>
     </>
@@ -563,225 +564,256 @@ function Panel({
           <span className="cDate">{date(today)}</span>
         </div>
         <div className="cContent">
-          <div className="cHeading">
-            <div>
-              <h1>{tab}</h1>
-              <small>
-                {overview
-                  ? "Actividad de " + formatMonth
-                  : length + " " + (length === 1 ? "resultado" : "resultados")}
-              </small>
-            </div>
-            <div className="cActions">
-              {overview && (
-                <button className="cSecondary" onClick={() => create("quote")}>
-                  <FileText />
-                  Nueva cotización
-                </button>
-              )}
-              {tab === "Clientes" ? (
-                <button
-                  className="cPrimary"
-                  onClick={() => open({ view: "client" })}
-                >
-                  <UserPlus />
-                  Nuevo cliente
-                </button>
-              ) : tab === "Cotizaciones" || tab === "Solicitudes" ? (
-                <button className="cPrimary" onClick={() => create("quote")}>
-                  <Plus />
-                  Nueva cotización
-                </button>
-              ) : (
-                <button className="cPrimary" onClick={() => create("invoice")}>
-                  <Plus />
-                  Nueva factura
-                </button>
-              )}
-            </div>
-          </div>
           {!modal && error && (
             <div className="cError" role="alert">
               {error}
             </div>
           )}
-          {overview ? (
+          {tab === "Galería web" && owner ? (
+            <Publications />
+          ) : tab === "Mi cuenta" ? (
             <>
-              <div className="cStats">
-                <button className="cStat focus" onClick={() => go("Facturas")}>
-                  <span>
-                    <Wallet />
-                    Cobrado este mes
-                  </span>
-                  <strong>{money(income)}</strong>
-                  <small>
-                    {monthly.length}{" "}
-                    {monthly.length === 1
-                      ? "pago registrado"
-                      : "pagos registrados"}
-                  </small>
-                </button>
-                <button
-                  className="cStat"
-                  onClick={() => go("Facturas", "Por cobrar")}
-                >
-                  <span>
-                    <Clock3 />
-                    Por cobrar
-                  </span>
-                  <strong>{money(due)}</strong>
-                  <small>
-                    {outstanding.length}{" "}
-                    {outstanding.length === 1 ? "factura" : "facturas"} con
-                    saldo
-                  </small>
-                </button>
-                <button
-                  className="cStat"
-                  onClick={() => go("Solicitudes", "Nueva")}
-                >
-                  <span>
-                    <Inbox />
-                    Nuevas solicitudes
-                  </span>
-                  <strong>{newOrders.length}</strong>
-                  <small>Sin atender</small>
-                </button>
-                <button className="cStat" onClick={() => go("Clientes")}>
-                  <span>
-                    <Users />
-                    Clientes
-                  </span>
-                  <strong>{clients.length}</strong>
-                  <small>En el directorio</small>
-                </button>
+              <div className="cHeading">
+                <h1>Mi cuenta</h1>
               </div>
-              <div className="cDashboard">
-                <Chart payments={payments} />
-                <section className="cCard">
-                  <div className="cCardTitle">
-                    <h2>Próximas instalaciones</h2>
-                    <button onClick={() => go("Instalaciones")}>
-                      Ver todas
-                    </button>
-                  </div>
-                  {agenda
-                    .filter((d) => d.scheduled && d.job !== "Completada")
-                    .slice(0, 3)
-                    .map((d) => (
-                      <button
-                        key={d.id}
-                        className="cVisit"
-                        onClick={() => open({ view: "job", id: d.id })}
-                      >
-                        <span>{date(d.scheduled).slice(0, 5)}</span>
-                        <span>
-                          <b>{d.customer.name}</b>
-                          <small>{d.location || d.customer.phone}</small>
-                        </span>
-                        <ChevronRight />
-                      </button>
-                    ))}
-                  {!agenda.some(
-                    (d) => d.scheduled && d.job !== "Completada",
-                  ) && (
-                    <Empty>Programa una instalación desde una factura.</Empty>
-                  )}
-                </section>
-              </div>
-              <section className="cCard">
-                <div className="cCardTitle">
-                  <h2>Solicitudes recientes</h2>
-                  <button onClick={() => go("Solicitudes")}>Ver todas</button>
-                </div>
-                {orders.length ? (
-                  orders.slice(0, 3).map(requestRow)
-                ) : (
-                  <Empty>Aquí aparecerán las solicitudes de la web.</Empty>
-                )}
-              </section>
-              <section className="cCard">
-                <div className="cCardTitle">
-                  <h2>Últimas facturas</h2>
-                  <button onClick={() => go("Facturas")}>Ver todas</button>
-                </div>
-                {invoices.length ? (
-                  invoices.slice(0, 5).map((d) => documentRow(d))
-                ) : (
-                  <Empty>Aún no hay facturas.</Empty>
-                )}
-              </section>
+              <Account owner={owner} username={data.username || ""} />
             </>
           ) : (
-            <section className="cCard">
-              <div className="cSearch">
-                <label>
-                  <Search />
-                  <input
-                    type="search"
-                    placeholder="Buscar por cliente, teléfono o referencia"
-                    aria-label="Buscar"
-                    value={query}
-                    onChange={(e) => {
-                      search(e.target.value);
-                      more(15);
-                    }}
-                  />
-                </label>
-                {filters.length > 0 && (
-                  <select
-                    aria-label="Filtrar por estado"
-                    value={filter}
-                    onChange={(e) => {
-                      choose(e.target.value);
-                      more(15);
-                    }}
-                  >
-                    <option value="">Todos los estados</option>
-                    {filters.map((f) => (
-                      <option key={f}>{f}</option>
-                    ))}
-                  </select>
-                )}
+            <>
+              <div className="cHeading">
+                <div>
+                  <h1>{tab}</h1>
+                  <small>
+                    {overview
+                      ? "Actividad de " + formatMonth
+                      : length +
+                        " " +
+                        (length === 1 ? "resultado" : "resultados")}
+                  </small>
+                </div>
+                <div className="cActions">
+                  {overview && (
+                    <button
+                      className="cSecondary"
+                      onClick={() => create("quote")}
+                    >
+                      <FileText />
+                      Nueva cotización
+                    </button>
+                  )}
+                  {tab === "Clientes" ? (
+                    <button
+                      className="cPrimary"
+                      onClick={() => open({ view: "client" })}
+                    >
+                      <UserPlus />
+                      Nuevo cliente
+                    </button>
+                  ) : tab === "Cotizaciones" || tab === "Solicitudes" ? (
+                    <button
+                      className="cPrimary"
+                      onClick={() => create("quote")}
+                    >
+                      <Plus />
+                      Nueva cotización
+                    </button>
+                  ) : (
+                    <button
+                      className="cPrimary"
+                      onClick={() => create("invoice")}
+                    >
+                      <Plus />
+                      Nueva factura
+                    </button>
+                  )}
+                </div>
               </div>
-              {tab === "Solicitudes"
-                ? matchingOrders.slice(0, count).map(requestRow)
-                : tab === "Clientes"
-                  ? matchingClients.slice(0, count).map((c) => (
-                      <button
-                        className="cPerson"
-                        key={c.id}
-                        onClick={() => open({ view: "profile", id: c.id })}
-                      >
-                        <span className="cAvatar">
-                          {c.name.slice(0, 2).toUpperCase()}
-                        </span>
-                        <span>
-                          <b>{c.name}</b>
-                          <small>{c.phone}</small>
-                        </span>
-                        <span>{c.email}</span>
-                        <ChevronRight />
+              {overview ? (
+                <>
+                  <div className="cStats">
+                    <button
+                      className="cStat focus"
+                      onClick={() => go("Facturas")}
+                    >
+                      <span>
+                        <Wallet />
+                        Cobrado este mes
+                      </span>
+                      <strong>{money(income)}</strong>
+                      <small>
+                        {monthly.length}{" "}
+                        {monthly.length === 1
+                          ? "pago registrado"
+                          : "pagos registrados"}
+                      </small>
+                    </button>
+                    <button
+                      className="cStat"
+                      onClick={() => go("Facturas", "Por cobrar")}
+                    >
+                      <span>
+                        <Clock3 />
+                        Por cobrar
+                      </span>
+                      <strong>{money(due)}</strong>
+                      <small>
+                        {outstanding.length}{" "}
+                        {outstanding.length === 1 ? "factura" : "facturas"} con
+                        saldo
+                      </small>
+                    </button>
+                    <button
+                      className="cStat"
+                      onClick={() => go("Solicitudes", "Nueva")}
+                    >
+                      <span>
+                        <Inbox />
+                        Nuevas solicitudes
+                      </span>
+                      <strong>{newOrders.length}</strong>
+                      <small>Sin atender</small>
+                    </button>
+                    <button className="cStat" onClick={() => go("Clientes")}>
+                      <span>
+                        <Users />
+                        Clientes
+                      </span>
+                      <strong>{clients.length}</strong>
+                      <small>En el directorio</small>
+                    </button>
+                  </div>
+                  <div className="cDashboard">
+                    <Chart payments={payments} />
+                    <section className="cCard">
+                      <div className="cCardTitle">
+                        <h2>Próximas instalaciones</h2>
+                        <button onClick={() => go("Instalaciones")}>
+                          Ver todas
+                        </button>
+                      </div>
+                      {agenda
+                        .filter((d) => d.scheduled && d.job !== "Completada")
+                        .slice(0, 3)
+                        .map((d) => (
+                          <button
+                            key={d.id}
+                            className="cVisit"
+                            onClick={() => open({ view: "job", id: d.id })}
+                          >
+                            <span>{date(d.scheduled).slice(0, 5)}</span>
+                            <span>
+                              <b>{d.customer.name}</b>
+                              <small>{d.location || d.customer.phone}</small>
+                            </span>
+                            <ChevronRight />
+                          </button>
+                        ))}
+                      {!agenda.some(
+                        (d) => d.scheduled && d.job !== "Completada",
+                      ) && (
+                        <Empty>
+                          Programa una instalación desde una factura.
+                        </Empty>
+                      )}
+                    </section>
+                  </div>
+                  <section className="cCard">
+                    <div className="cCardTitle">
+                      <h2>Solicitudes recientes</h2>
+                      <button onClick={() => go("Solicitudes")}>
+                        Ver todas
                       </button>
-                    ))
-                  : list
-                      .slice(0, count)
-                      .map((d) => documentRow(d, tab === "Instalaciones"))}
-              {!length && (
-                <Empty>
-                  {filter || query
-                    ? "No hay resultados para esta búsqueda."
-                    : tab === "Instalaciones"
-                      ? "Las facturas disponibles para instalar aparecerán aquí."
-                      : "Todavía no hay registros."}
-                </Empty>
+                    </div>
+                    {orders.length ? (
+                      orders.slice(0, 3).map(requestRow)
+                    ) : (
+                      <Empty>Aquí aparecerán las solicitudes de la web.</Empty>
+                    )}
+                  </section>
+                  <section className="cCard">
+                    <div className="cCardTitle">
+                      <h2>Últimas facturas</h2>
+                      <button onClick={() => go("Facturas")}>Ver todas</button>
+                    </div>
+                    {invoices.length ? (
+                      invoices.slice(0, 5).map((d) => documentRow(d))
+                    ) : (
+                      <Empty>Aún no hay facturas.</Empty>
+                    )}
+                  </section>
+                </>
+              ) : (
+                <section className="cCard">
+                  <div className="cSearch">
+                    <label>
+                      <Search />
+                      <input
+                        type="search"
+                        placeholder="Buscar por cliente, teléfono o referencia"
+                        aria-label="Buscar"
+                        value={query}
+                        onChange={(e) => {
+                          search(e.target.value);
+                          more(15);
+                        }}
+                      />
+                    </label>
+                    {filters.length > 0 && (
+                      <select
+                        aria-label="Filtrar por estado"
+                        value={filter}
+                        onChange={(e) => {
+                          choose(e.target.value);
+                          more(15);
+                        }}
+                      >
+                        <option value="">Todos los estados</option>
+                        {filters.map((f) => (
+                          <option key={f}>{f}</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                  {tab === "Solicitudes"
+                    ? matchingOrders.slice(0, count).map(requestRow)
+                    : tab === "Clientes"
+                      ? matchingClients.slice(0, count).map((c) => (
+                          <button
+                            className="cPerson"
+                            key={c.id}
+                            onClick={() => open({ view: "profile", id: c.id })}
+                          >
+                            <span className="cAvatar">
+                              {c.name.slice(0, 2).toUpperCase()}
+                            </span>
+                            <span>
+                              <b>{c.name}</b>
+                              <small>{c.phone}</small>
+                            </span>
+                            <span>{c.email}</span>
+                            <ChevronRight />
+                          </button>
+                        ))
+                      : list
+                          .slice(0, count)
+                          .map((d) => documentRow(d, tab === "Instalaciones"))}
+                  {!length && (
+                    <Empty>
+                      {filter || query
+                        ? "No hay resultados para esta búsqueda."
+                        : tab === "Instalaciones"
+                          ? "Las facturas disponibles para instalar aparecerán aquí."
+                          : "Todavía no hay registros."}
+                    </Empty>
+                  )}
+                  {length > count && (
+                    <button className="cMore" onClick={() => more(count + 15)}>
+                      Mostrar más
+                    </button>
+                  )}
+                </section>
               )}
-              {length > count && (
-                <button className="cMore" onClick={() => more(count + 15)}>
-                  Mostrar más
-                </button>
-              )}
-            </section>
+            </>
           )}
         </div>
       </div>
