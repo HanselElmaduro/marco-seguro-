@@ -85,15 +85,21 @@ export async function GET(req: Request) {
   try {
     const session = await currentSession();
     if (session) return reply({ username: session.username });
-    return reply({ setup: canSetup(req) && !(await ownerExists()) });
+    if (await ownerExists()) return reply({ setup: false });
+    return canSetup(req)
+      ? reply({ setup: true })
+      : reply({ setup: false, pending: true });
   } catch {
-    return fail("Aplica las migraciones del CRM antes de iniciar sesión.", 503);
+    return fail(
+      "No pudimos comprobar tu cuenta. Inténtalo de nuevo en unos minutos.",
+      503,
+    );
   }
 }
-async function allowed(key: string, limit: number) {
+function recordAttempt(key: string) {
   const now = Date.now(),
     db = getDb();
-  const result = await db
+  return db
     .insert(attempts)
     .values({ key, count: 1, expires: now + 900000 })
     .onConflictDoUpdate({
@@ -103,9 +109,7 @@ async function allowed(key: string, limit: number) {
         expires: sql`case when ${attempts.expires}<=${now} then ${now + 900000} else ${attempts.expires} end`,
       },
     })
-    .returning()
-    .get();
-  return result.count <= limit;
+    .returning({ count: attempts.count });
 }
 export async function POST(req: Request) {
   if (!localWrite(req)) return fail("Acceso restringido.", 403);
@@ -114,6 +118,7 @@ export async function POST(req: Request) {
     return fail("Revisa el usuario y la longitud de la contraseña.");
   const op = parsed.data,
     db = getDb();
+  let stage = "session";
   try {
     const sess = await currentSession();
     if (op.action === "logout") {
@@ -121,6 +126,7 @@ export async function POST(req: Request) {
         await db.delete(sessions).where(eq(sessions.digest, sess.digest));
       return withCookie(req, "");
     }
+    stage = "owner";
     if (op.action === "setup") {
       if (!canSetup(req)) return fail("Registro no disponible.", 403);
       if (await ownerExists())
@@ -142,24 +148,19 @@ export async function POST(req: Request) {
       (hostedOnVercel
         ? req.headers.get("x-vercel-forwarded-for")
         : req.headers.get("cf-connecting-ip")) || "local";
-    if (
-      !(await allowed(digest("network/" + ip), 60)) ||
-      !(await allowed(rateKey, 8))
-    )
+    stage = "attempts";
+    const [network, accountAttempts] = await db.batch([
+      recordAttempt(digest("network/" + ip)),
+      recordAttempt(rateKey),
+    ]);
+    if (network[0].count > 60 || accountAttempts[0].count > 8)
       return fail(
         "Demasiados intentos. Vuelve a intentarlo en 15 minutos.",
         429,
       );
-    let account: string;
-    if (op.action === "setup") {
-      account = "owner";
-      await db.insert(accounts).values({
-        id: account,
-        username: op.username,
-        password: hashPassword(op.password),
-        role: "Propietario",
-      });
-    } else {
+    stage = "credentials";
+    let account = "owner";
+    if (op.action !== "setup") {
       const user = await db
         .select()
         .from(accounts)
@@ -191,20 +192,41 @@ export async function POST(req: Request) {
     }
     const token = secret(),
       now = Date.now();
-    await db.batch([
+    stage = "save";
+    const sessionWrites = [
       db.delete(attempts).where(eq(attempts.key, rateKey)),
       db.delete(attempts).where(lte(attempts.expires, now)),
       db.delete(sessions).where(lte(sessions.expires, now)),
       db
         .insert(sessions)
         .values({ digest: digest(token), account, expires: now + ttl * 1000 }),
-    ]);
+    ] as const;
+    if (op.action === "setup") {
+      await db.batch([
+        db
+          .insert(accounts)
+          .values({
+            id: account,
+            username: op.username,
+            password: hashPassword(op.password),
+            role: "Propietario",
+          }),
+        ...sessionWrites,
+      ]);
+    } else await db.batch([...sessionWrites]);
     return withCookie(req, token);
   } catch (e) {
     if (/UNIQUE constraint/.test(String(e) + String((e as Error).cause)))
       return fail("El usuario ya existe o la cuenta ya fue configurada.", 409);
+    // Report only the operation and error class. Database exceptions can contain credentials.
+    const cause = e instanceof Error && e.cause instanceof Error ? e.cause : e;
+    console.error(
+      "CRM session failure",
+      stage,
+      cause instanceof Error ? cause.name : "unknown",
+    );
     return fail(
-      "No se pudo procesar el acceso. Revisa el servicio del CRM.",
+      "No pudimos guardar la sesión. Inténtalo de nuevo en unos minutos.",
       503,
     );
   }

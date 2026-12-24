@@ -1,4 +1,5 @@
-import { get, put, del, BlobPreconditionFailedError } from "@vercel/blob";
+import { writeRevision } from "./revision";
+import { get, head, put, del, BlobPreconditionFailedError } from "@vercel/blob";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import {
   mkdtempSync,
@@ -33,7 +34,10 @@ function migrate(db: DatabaseSync) {
 async function execute(statements: Statement[], raw = false) {
   const write = statements.some((q) => !/^\s*select\b/i.test(q.sql));
   for (let attempt = 0; attempt < 5; attempt++) {
-    const blob = await get(database, options);
+    const blob = await get(database, {
+      ...options,
+      headers: { "Accept-Encoding": "identity" },
+    });
     if (blob && (!blob.stream || !blob.blob.etag))
       throw Error("Missing database revision");
     const dir = mkdtempSync(path.join(tmpdir(), "marco-"));
@@ -63,12 +67,16 @@ async function execute(statements: Statement[], raw = false) {
       }
       if (write) {
         try {
+          const revision = blob
+            ? await writeRevision(blob.blob.etag, () => head(database))
+            : undefined;
+          if (revision === null) continue;
           await put(database, readFileSync(file), {
             access: "private",
             addRandomSuffix: false,
             contentType: "application/octet-stream",
-            ...(blob
-              ? { ifMatch: blob.blob.etag, allowOverwrite: true }
+            ...(revision
+              ? { ifMatch: revision, allowOverwrite: true }
               : { allowOverwrite: false }),
           });
         } catch (error) {

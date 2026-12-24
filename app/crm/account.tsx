@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, ShieldCheck, LockKeyhole } from "lucide-react";
 type Session = {
   setup?: boolean;
+  pending?: boolean;
   username?: string;
 };
 export async function session(
@@ -164,8 +165,20 @@ export function Login() {
           <span className="msKicker">
             <LockKeyhole /> Panel privado
           </span>
-          <h1>{state?.setup ? "Crea tu cuenta" : "Iniciar sesión"}</h1>
-          {state?.setup ? (
+          <h1>
+            {state?.pending
+              ? "Primer acceso"
+              : state?.setup
+                ? "Crea tu cuenta"
+                : "Iniciar sesión"}
+          </h1>
+          {state?.pending ? (
+            <p>
+              Para crear tu cuenta, abre el enlace privado de primer acceso que
+              recibiste en el archivo de Marco Seguro. Después podrás iniciar
+              sesión desde aquí.
+            </p>
+          ) : state?.setup ? (
             <p>
               Elige tu usuario y contraseña para entrar al CRM de Marco Seguro.
             </p>
@@ -177,7 +190,11 @@ export function Login() {
               {error}
             </div>
           )}
-          {!state ? (
+          {state?.pending ? (
+            <button className="cSecondary" onClick={() => location.reload()}>
+              Ya creé mi cuenta
+            </button>
+          ) : !state ? (
             error ? (
               <button className="cSecondary" onClick={() => location.reload()}>
                 Reintentar

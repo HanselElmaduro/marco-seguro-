@@ -296,3 +296,25 @@ test("El portafolio original y el CRM comparten archivos, categorías y portadas
     db.close();
   }
 });
+
+import { writeRevision } from "../infra/vercel/revision";
+test("La escritura conserva el ETag fuerte sin consultar metadatos extra", async () => {
+  assert.equal(
+    await writeRevision('"v1"', async () => assert.fail("unexpected lookup")),
+    '"v1"',
+  );
+});
+test("Una lectura comprimida solo permite guardar la misma versión de Blob", async () => {
+  assert.equal(
+    await writeRevision('W/"v1"', async () => ({ etag: '"v1"' })),
+    '"v1"',
+  );
+  assert.equal(
+    await writeRevision('W/"v1"', async () => ({ etag: '"v2"' })),
+    null,
+  );
+  await assert.rejects(writeRevision('W/"v1"', async () => ({ etag: "" })));
+  await assert.rejects(
+    writeRevision('W/"v1"', async () => ({ etag: 'W/"v1"' })),
+  );
+});
