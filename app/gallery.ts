@@ -1,4 +1,4 @@
-import type { Album } from "./works";
+import type { Album, Shot } from "./works";
 export const formats = [
   "image/jpeg",
   "image/png",
@@ -8,10 +8,11 @@ export const formats = [
 ] as const;
 export const maxFile = 25 * 1024 * 1024;
 export const maxShots = 20;
-export type Gallery = Album & {
+export type Gallery = Omit<Album, "shots"> & {
+  projectId?: string;
   id: string;
   published: boolean;
-  shots: Array<{ id: string; src: string; video: boolean }>;
+  shots: Array<Shot & { id: string; src: string; video: boolean }>;
 };
 export function matchesMedia(bytes: Uint8Array, mime: string) {
   const starts = (...b: number[]) => b.every((v, i) => bytes[i] === v);

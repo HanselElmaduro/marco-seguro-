@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Menu, X, Plus, Check, MapPin, Clock3, Phone } from "lucide-react";
 import { type Catalog, type Item, initial, wa } from "./data";
+import { info } from "./web-content";
 import Portfolio from "./portfolio";
 import { Hero, Comparison, Ribbon, useReveal } from "./showcase";
 
@@ -155,20 +156,20 @@ function ContactInfo() {
       <a href="tel:+18099802410">
         <Phone />
         <span>
-          Teléfono y WhatsApp<strong>(809) 980-2410</strong>
+          Teléfono y WhatsApp<strong>{info.phone}</strong>
         </span>
       </a>
       <div>
         <MapPin />
         <span>
-          Zona de servicio<strong>Bayaguana, Monte Plata y alrededores</strong>
+          Zona de servicio<strong>{info.area}</strong>
         </span>
       </div>
       <div>
         <Clock3 />
         <span>
           Horario de atención
-          <strong>Lunes a sábado, 8:00 a. m. a 6:00 p. m.</strong>
+          <strong>{info.hours}</strong>
         </span>
       </div>
     </div>
@@ -188,9 +189,7 @@ function About({ full }: { full: boolean }) {
         <h2>
           De la medida al <em>acabado</em>
         </h2>
-        <p>
-          En Bayaguana y alrededores, llevamos más de 80 proyectos entregados.
-        </p>
+        <p>{info.about}</p>
         {full ? (
           <>
             <h3>¿Cómo trabajamos?</h3>
@@ -571,7 +570,7 @@ export default function Site({ page }: { page: string }) {
           </div>
           <a className="textLink" href={wa()} target="_blank" rel="noreferrer">
             <Whatsapp />
-            (809) 980-2410
+            {info.phone}
           </a>
         </div>
         <div className="wrap legal">

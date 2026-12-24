@@ -159,3 +159,16 @@ export function fromCatalog(item: Item): Album {
     shots: [{ src: item.src, thumb, video: item.video }],
   };
 }
+
+// IDs from 0003_existing_works are stable across environments and cover changes.
+export const originalMedia = new Map(
+  works.flatMap((a) =>
+    a.shots.map((shot) => {
+      const n = Number(shot.src.split("/").pop()!.split(".")[0]);
+      return [
+        "00000002-0000-4000-8000-" + String(n).padStart(12, "0"),
+        shot,
+      ] as const;
+    }),
+  ),
+);

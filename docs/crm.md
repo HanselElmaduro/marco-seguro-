@@ -30,7 +30,7 @@ En **Mi cuenta**, confirma tu contraseña actual para editar tu usuario o clave.
 
 ## Publicar fotos y videos
 
-1. Abre **Galería web → Nuevo álbum**. Pon un título, selecciona un servicio y añade una descripción si lo deseas.
+1. Abre **Contenido web → Trabajos → Nuevo álbum**. Pon un título, selecciona un servicio y añade una descripción si lo deseas.
 2. Elige o arrastra hasta 20 archivos por álbum. Se admiten JPG, PNG, WebP, MP4 y WebM de hasta 25 MB por archivo. Utiliza material que tengas permiso de publicar.
 3. Revisa las vistas previas y marca la portada con la estrella. Para cambiar la portada por un archivo recién añadido a un álbum existente, guarda el borrador y vuelve a editarlo.
 4. **Guardar borrador** mantiene el álbum privado. **Publicar en la web** lo coloca al principio de [Trabajos realizados](http://localhost:5173/proyectos) y entre los cuatro destacados de Inicio. Usa **Ver galería** para comprobarlo.
@@ -92,3 +92,9 @@ Esta opción usa un proyecto de Next.js con dos dominios HTTPS. Los pasos de D1 
 5. Prueba el formulario de cotización, el acceso y la publicación de un álbum. Verifica que las direcciones internas devuelvan 404 en el sitio público.
 
 Los datos de esta versión para volúmenes pequeños se guardan en un archivo SQLite privado. Cada escritura comprueba la versión del archivo y reintenta el lote si hay cambios simultáneos. El coste de transferencia aumenta con los registros y el tráfico. Planifica copias de seguridad y una base transaccional administrada si crece el volumen. Las fotos y los videos se almacenan por separado. No borres ni hagas público el almacén.
+
+## Contenido web
+
+El propietario puede buscar y filtrar trabajos por servicio, estado y tipo de archivo. Pulsa **Ver** para recorrer las fotos y reproducir los videos. La migración [0003](../drizzle/0003_existing_works.sql) registra 17 álbumes originales en la misma galería que las nuevas publicaciones. Los 7 proyectos del catálogo también aparecen aquí con acceso a su editor. En conjunto son 77 fotos y 5 videos iniciales. Retirar un álbum original lo oculta de la galería, pero sus archivos estáticos siguen disponibles en sus direcciones originales.
+
+**Portada** y **Antes y después** muestran el material usado por la web. Los ejemplos ilustrativos y la identidad fija se consultan aquí y se cambian desde el código. **Servicios** y **Marca y contacto** enlazan a los editores de servicios, logos e Instagram. En desarrollo, después de actualizar el repositorio ejecuta `npm.cmd run db:local` en Windows para registrar los álbumes existentes. En Vercel la migración se aplica automáticamente.

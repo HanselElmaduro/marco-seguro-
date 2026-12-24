@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { galleries, uploads } from "@/db/schema";
 import { maxShots } from "../../gallery";
 import { isOwner, localWrite } from "../access";
+import { originalMedia } from "../../works";
 import { readCatalog } from "../catalog";
 export const dynamic = "force-dynamic";
 const reply = (obj: unknown, status = 200) =>
@@ -88,6 +89,7 @@ export async function GET(req: Request) {
         id: upload.id,
         src: "/api/galeria?archivo=" + upload.id,
         video: upload.mime.startsWith("video/"),
+        ...originalMedia.get(upload.id),
       });
   }
   const albums = Array.from(grouped.values()).filter(
@@ -97,10 +99,7 @@ export async function GET(req: Request) {
     albums,
     ...(manage
       ? {
-          services: (await readCatalog()).services.map((s) => ({
-            id: s.id,
-            name: s.name,
-          })),
+          catalog: await readCatalog(),
         }
       : {}),
   });
@@ -220,7 +219,8 @@ export async function POST(req: Request) {
               .get()
           : await db.delete(uploads).where(where).returning().get();
       if (!row) return fail("El archivo no está disponible para edición.", 409);
-      if (action.action === "remove") await env.BUCKET!.delete(key(file));
+      if (action.action === "remove" && !originalMedia.has(file))
+        await env.BUCKET!.delete(key(file));
     } else if (action.action === "remove") {
       const files = await db
         .select({ id: uploads.id })
@@ -228,7 +228,8 @@ export async function POST(req: Request) {
         .where(eq(uploads.gallery, id));
       const row = await db.delete(galleries).where(draft).returning().get();
       if (!row) return fail("Solo puedes eliminar un borrador.", 409);
-      if (files.length) await env.BUCKET!.delete(files.map((f) => key(f.id)));
+      const stored = files.filter((f) => !originalMedia.has(f.id));
+      if (stored.length) await env.BUCKET!.delete(stored.map((f) => key(f.id)));
     }
     return reply({ ok: true });
   } catch {

@@ -262,3 +262,37 @@ test("Las rutas públicas solo admiten consultas al catálogo, álbumes publicad
   assert.equal(allowed("/api/pedidos", "PATCH"), false);
   assert.equal(allowed("/api/catalogo", "PUT"), false);
 });
+
+import { originalMedia, works } from "../app/works";
+import { initial } from "../app/data";
+import { existsSync } from "node:fs";
+
+test("El portafolio original y el CRM comparten archivos, categorías y portadas", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(readFileSync("drizzle/0002_accounts_gallery.sql", "utf8"));
+    db.exec(readFileSync("drizzle/0003_existing_works.sql", "utf8"));
+    const rows = db
+      .prepare(
+        "select g.title,g.category,u.id,u.mime from web_galleries g join web_uploads u on u.gallery=g.id where g.published=1 order by g.updated desc,u.position",
+      )
+      .all();
+    const expected = works.flatMap((a) =>
+      a.shots.map((shot) => ({ title: a.title, category: a.category, shot })),
+    );
+    assert.equal(rows.length, expected.length);
+    assert.equal(rows.length, 75);
+    assert.equal(rows.filter((r) => r.mime === "video/mp4").length, 5);
+    rows.forEach((row, i) => {
+      const shot = originalMedia.get(String(row.id));
+      assert.equal(shot, expected[i].shot);
+      assert.equal(row.title, expected[i].title);
+      assert.equal(row.category, expected[i].category);
+      assert.ok(existsSync("public" + shot?.src));
+      assert.ok(existsSync("public" + shot?.thumb));
+    });
+    for (const p of initial.projects) assert.ok(existsSync("public" + p.src));
+  } finally {
+    db.close();
+  }
+});

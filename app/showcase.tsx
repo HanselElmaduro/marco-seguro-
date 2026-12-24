@@ -17,11 +17,7 @@ import {
 } from "lucide-react";
 import type { Item, Catalog } from "./data";
 
-const slides = [
-  ["terraza", "Puertas corredizas de cristal al atardecer"],
-  ["servicio2", "Vestidor de madera con iluminación integrada"],
-  ["servicio1", "Ventana de aluminio con vista al jardín"],
-];
+import { slides, miniatures, comparisonPairs } from "./web-content";
 export function useReveal(page: string, catalog: Catalog) {
   useEffect(() => {
     if (
@@ -253,16 +249,6 @@ export function Hero({ count }: { count: number }) {
     </section>
   );
 }
-const miniatures = new Set([
-  "puertas",
-  "ventanas",
-  "closets",
-  "plafones",
-  "paredes",
-  "remodelaciones",
-  "acabados",
-  "reparaciones",
-]);
 export function Ribbon({
   catalog,
   onSelect,
@@ -375,24 +361,9 @@ export function Ribbon({
     </section>
   );
 }
-const examples = [
-  ["Puertas corredizas", "terraza-antes", "terraza"],
-  ["Clóset a medida", "par0", "par1"],
-  ["Ventana de aluminio", "par2", "par3"],
-  ["Plafón con iluminación", "par4", "par5"],
-  ["Mural para televisión", "cambio0", "cambio1"],
-].map(([name, before, after]) => ({
-  name,
-  before: "/img/" + before + ".webp",
-  src: "/img/" + after + ".webp",
-}));
-
 export function Comparison({ projects }: { projects: Item[] }) {
   const real = projects.filter((p) => p.before && !p.video);
-  const pairs = [
-    ...real,
-    ...examples.slice(0, Math.max(0, examples.length - real.length)),
-  ];
+  const pairs = comparisonPairs(projects);
   const [index, select] = useState(0);
   const [percent, set] = useState(46);
   const active = index % pairs.length;

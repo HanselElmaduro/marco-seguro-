@@ -1293,3 +1293,182 @@
     font-size: 16px;
   }
 }
+
+.msSections,
+.msStrip,
+.msLogos {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.msSections button {
+  background: white;
+  border: 1px solid var(--edge);
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.msSections button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #f5d59e;
+}
+.msFilters {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1fr;
+  gap: 10px;
+}
+.msFilters > * {
+  min-width: 0;
+}
+.crm button.msCover {
+  width: 100%;
+  border-radius: 0;
+  overflow: hidden;
+}
+.msCover > img {
+  transition: transform 0.22s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button.msCover:hover img {
+    transform: scale(1.035);
+  }
+}
+.crm .msViewer {
+  background: white;
+  border: 0;
+  color: var(--ink);
+  border-radius: 18px;
+  max-height: 92dvh;
+  width: min(820px, 94vw);
+  margin: auto;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.msViewer::backdrop {
+  background: #121310bb;
+}
+.msViewer header,
+.msViewer footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: center;
+  padding: 4px 0;
+  background: white;
+  color: var(--ink);
+  position: static;
+}
+.msViewer header h2 {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.msViewer button {
+  width: 44px;
+  background: var(--cream);
+  flex: none;
+}
+.msStage {
+  background: #121310;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.msStage > * {
+  width: 100%;
+  height: min(54dvh, 580px);
+  object-fit: contain;
+  display: block;
+}
+.msStrip button {
+  position: relative;
+  overflow: hidden;
+  width: 58px;
+  height: 50px;
+  border: 2px solid transparent;
+}
+.msStrip button[aria-pressed="true"] {
+  border-color: var(--bronze);
+  box-shadow: 0 0 0 2px #efd08b;
+}
+.msStrip :is(img, video) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.msStrip svg {
+  position: absolute;
+  background: #151515bb;
+  color: #fff;
+  border-radius: 3px;
+  padding: 2px;
+}
+.msAlbum .msPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 0 !important;
+}
+.msPair figure,
+.msLogos figure {
+  text-align: center;
+  font-size: 13px;
+  margin: 0;
+}
+.msPair img {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+}
+.msLogos {
+  background: #191916;
+  color: white;
+  border-radius: 12px;
+  margin: 15px 0;
+  justify-content: space-evenly;
+  align-items: center;
+  padding: 16px;
+  gap: 22px;
+}
+.msLogos img {
+  display: block;
+  object-fit: contain;
+  width: 64px;
+  height: 64px;
+  margin: auto;
+}
+.msAbout {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.msAbout img {
+  width: min(275px, 100%);
+  border-radius: 12px;
+}
+.msAbout div {
+  flex: 1 1 180px;
+}
+@media (max-width: 720px) {
+  .msFilters {
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .msFilters input {
+    grid-column: 1/-1;
+  }
+  .msSections button {
+    font-size: 13px;
+    padding: 6px 10px;
+    flex: auto;
+  }
+  .msViewer footer {
+    font-size: 14px;
+  }
+  .msSections {
+    gap: 6px;
+  }
+  .crm .msFilters select {
+    padding: 6px;
+    font-size: 14px;
+  }
+}

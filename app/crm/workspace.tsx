@@ -52,7 +52,7 @@ const sections = [
   "Cotizaciones",
   "Facturas",
   "Instalaciones",
-  "Galería web",
+  "Contenido web",
   "Mi cuenta",
 ] as const;
 const icons = [
@@ -242,7 +242,14 @@ function Panel({
   set: (d: Data | LoadState) => void;
   target: string;
 }) {
-  const [tab, select] = useState<Section>(target ? "Solicitudes" : "Resumen");
+  const [tab, select] = useState<Section>(() =>
+    target
+      ? "Solicitudes"
+      : data.role === "Propietario" &&
+          new URLSearchParams(window.location.search).has("web")
+        ? "Contenido web"
+        : "Resumen",
+  );
   const [modal, show] = useState<Modal | null>(null);
   const [busy, lock] = useState(false),
     [error, warn] = useState(""),
@@ -475,7 +482,7 @@ function Panel({
       <Logo />
       <div className="cNav" role="navigation" aria-label="Secciones del CRM">
         {sections.map((name, i) => {
-          if (name === "Galería web" && !owner) return null;
+          if (name === "Contenido web" && !owner) return null;
           const Icon = icons[i];
           return (
             <button
@@ -566,7 +573,7 @@ function Panel({
               {error}
             </div>
           )}
-          {tab === "Galería web" && owner ? (
+          {tab === "Contenido web" && owner ? (
             <Publications />
           ) : tab === "Mi cuenta" ? (
             <>

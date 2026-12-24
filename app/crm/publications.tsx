@@ -1,7 +1,10 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Images,
+  X,
+  ChevronRight,
+  Eye,
   CloudUpload,
   EyeOff,
   Globe,
@@ -15,7 +18,10 @@ import {
 import { type Gallery, formats, maxFile, maxShots } from "../gallery";
 
 import { uploadMedia } from "../upload";
-type Content = { albums: Gallery[]; services: { id: string; name: string }[] };
+import type { Catalog } from "../data";
+import { fromCatalog } from "../works";
+import { WebSections, sections } from "./web-sections";
+type Content = { albums: Gallery[]; catalog: Catalog };
 async function call(body?: Record<string, unknown> | File, album?: string) {
   const result =
     body instanceof File
@@ -36,6 +42,22 @@ async function call(body?: Record<string, unknown> | File, album?: string) {
   };
   if (!result.ok)
     throw Error(json.error || "No se pudo actualizar la galería.");
+  if (json.catalog) {
+    for (const project of json.catalog.projects) {
+      const a = fromCatalog(project);
+      json.albums.push({
+        ...a,
+        id: "catalog-" + project.id,
+        projectId: project.id,
+        published: true,
+        shots: a.shots.map((shot) => ({
+          ...shot,
+          id: project.id,
+          video: !!shot.video,
+        })),
+      });
+    }
+  }
   return json;
 }
 type Shot = Gallery["shots"][number];
@@ -46,8 +68,11 @@ function Thumbnail({
   shot: Shot;
   preview?: boolean;
 }) {
+  if (!preview && shot.thumb)
+    return <img alt="" loading="lazy" src={shot.thumb} />;
   return shot.video ? (
     <video
+      poster={shot.thumb}
       muted={!preview}
       controls={preview}
       playsInline
@@ -70,12 +95,92 @@ function coverInfo(a: Gallery) {
     </span>
   );
 }
+function Viewer({ album, close }: { album: Gallery; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [index, show] = useState(0);
+  const shot = album.shots[index];
+  const count = album.shots.length;
+  function shift(n: number) {
+    show((i) => (i + n + count) % count);
+  }
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      className="msViewer"
+      ref={dialog}
+      onClose={close}
+      aria-label={album.title}
+      onKeyDown={(e) => {
+        if (e.target instanceof HTMLVideoElement) return;
+        if (e.key === "ArrowRight") shift(1);
+        if (e.key === "ArrowLeft") shift(-1);
+      }}
+    >
+      <header>
+        <h2>{album.title}</h2>
+        <button
+          type="button"
+          aria-label="Cerrar"
+          onClick={() => dialog.current?.close()}
+        >
+          <X />
+        </button>
+      </header>
+      <div className="msStage">
+        <Thumbnail key={shot.id} shot={shot} preview />
+      </div>
+      <footer>
+        <button
+          aria-label="Anterior"
+          disabled={count === 1}
+          onClick={() => shift(-1)}
+        >
+          <ChevronLeft />
+        </button>
+        <span aria-live="polite">
+          {index + 1} de {count} ·{" "}
+          {shot.caption || (shot.video ? "Video" : "Foto")}
+        </span>
+        <button
+          aria-label="Siguiente"
+          disabled={count === 1}
+          onClick={() => shift(1)}
+        >
+          <ChevronRight />
+        </button>
+      </footer>
+      {count > 1 && (
+        <div className="msStrip">
+          {album.shots.map((s, i) => (
+            <button
+              key={s.id}
+              aria-label={(s.video ? "Video " : "Foto ") + (i + 1)}
+              aria-pressed={index === i}
+              onClick={() => show(i)}
+            >
+              <Thumbnail shot={s} />
+              {s.video && <Film />}
+            </button>
+          ))}
+        </div>
+      )}
+      {album.description && <p>{album.description}</p>}
+    </dialog>
+  );
+}
 export function Publications() {
   const [content, set] = useState<Content | null>(null);
   const [selected, select] = useState("");
   const [working, lock] = useState(false);
   const [notice, say] = useState(""),
     [error, warn] = useState("");
+  const [viewer, view] = useState<Gallery | null>(null);
+  const [section, change] = useState<(typeof sections)[number]>("Trabajos");
+  const [query, search] = useState(""),
+    [category, group] = useState(""),
+    [kind, selectKind] = useState("");
   const [filter, choose] = useState("Todos");
   useEffect(() => {
     call()
@@ -85,9 +190,27 @@ export function Publications() {
   const album = content?.albums.find((a) => a.id === selected);
   const list =
     content?.albums.filter(
-      (a) => filter === "Todos" || a.published === (filter === "Publicados"),
+      (a) =>
+        (filter === "Todos" || a.published === (filter === "Publicados")) &&
+        (!category || a.category === category) &&
+        (!kind || a.shots.some((s) => s.video === (kind === "video"))) &&
+        (a.title + " " + a.description)
+          .toLocaleLowerCase("es")
+          .includes(query.trim().toLocaleLowerCase("es")),
     ) || [];
+  const shots = list.flatMap((a) => a.shots),
+    videos = shots.filter((s) => s.video).length;
+  function resetFilters() {
+    choose("Todos");
+    group("");
+    selectKind("");
+    search("");
+  }
   function go(id: string) {
+    if (id === "new") {
+      change("Trabajos");
+      resetFilters();
+    }
     say("");
     warn("");
     select(id);
@@ -113,7 +236,7 @@ export function Publications() {
   function visibility(a: Gallery) {
     return run(async () => {
       await call({ action: "visibility", id: a.id, published: !a.published });
-      choose("Todos");
+      resetFilters();
       select("");
       return a.published
         ? "El álbum quedó como borrador."
@@ -124,8 +247,8 @@ export function Publications() {
     <>
       <div className="cHeading">
         <div>
-          <h1>Galería web</h1>
-          <small>Fotos y videos de trabajos realizados</small>
+          <h1>Contenido web</h1>
+          <small>Marco Seguro · Sitio público</small>
         </div>
         <div className="cActions">
           <a
@@ -149,6 +272,24 @@ export function Publications() {
           )}
         </div>
       </div>
+      {viewer && <Viewer album={viewer} close={() => view(null)} />}
+      {content && !selected && (
+        <nav aria-label="Contenido web" className="msSections">
+          {sections.map((name) => (
+            <button
+              key={name}
+              aria-pressed={section === name}
+              onClick={() => {
+                change(name);
+                warn("");
+                say("");
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </nav>
+      )}
       {error && (
         <div role="alert" className="cError">
           {error}
@@ -165,15 +306,47 @@ export function Publications() {
         <AlbumEditor
           key={selected}
           album={album}
-          services={content.services}
+          services={content.catalog.services}
           back={() => go("")}
           working={working}
           run={run}
           select={select}
           choose={choose}
         />
+      ) : section !== "Trabajos" ? (
+        <WebSections catalog={content.catalog} section={section} />
       ) : (
         <>
+          <div className="msFilters">
+            <input
+              type="search"
+              aria-label="Buscar trabajo"
+              placeholder="Buscar trabajo…"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            <select
+              aria-label="Servicio"
+              value={category}
+              onChange={(e) => group(e.target.value)}
+            >
+              <option value="">Todos los servicios</option>
+              {content.catalog.services.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Tipo de archivo"
+              value={kind}
+              onChange={(e) => selectKind(e.target.value)}
+            >
+              <option value="">Fotos y videos</option>
+              <option value="photo">Con fotos</option>
+              <option value="video">Con videos</option>
+            </select>
+          </div>
           <div className="msTabs">
             {["Todos", "Publicados", "Borradores"].map((f) => (
               <button
@@ -185,18 +358,19 @@ export function Publications() {
               </button>
             ))}
           </div>
+          <small role="status">
+            {list.length} {list.length === 1 ? "trabajo" : "trabajos"} ·{" "}
+            {shots.length - videos}{" "}
+            {shots.length - videos === 1 ? "foto" : "fotos"} · {videos}{" "}
+            {videos === 1 ? "video" : "videos"}
+          </small>
           {list.length === 0 ? (
             <section className="cCard msEmpty">
               <Images />
-              <h2>
-                {filter === "Todos"
-                  ? "Publica tu primer álbum"
-                  : "Sin álbumes en esta vista"}
-              </h2>
-              <p>
-                Aquí se gestionan los álbumes creados desde el CRM. Los trabajos
-                anteriores se conservan en la web.
-              </p>
+              <h2>Sin trabajos en esta vista</h2>
+              <button className="cSecondary" onClick={resetFilters}>
+                Mostrar todos
+              </button>
               <button className="cPrimary" onClick={() => go("new")}>
                 <CloudUpload />
                 Añadir fotos y videos
@@ -206,13 +380,22 @@ export function Publications() {
             <div className="msAlbumGrid">
               {list.map((a) => (
                 <section className="cCard msAlbum" key={a.id}>
-                  <div className="msCover">
+                  <button
+                    className="msCover"
+                    aria-label={"Ver " + a.title}
+                    disabled={!a.shots.length}
+                    onClick={() => view(a)}
+                  >
                     {a.shots[0] ? <Thumbnail shot={a.shots[0]} /> : <Images />}
                     {coverInfo(a)}
-                  </div>
+                  </button>
                   <div>
                     <small>
-                      {content.services.find((s) => s.id === a.category)?.name}
+                      {
+                        content.catalog.services.find(
+                          (s) => s.id === a.category,
+                        )?.name
+                      }
                     </small>
                     <h2>{a.title}</h2>
                     <span
@@ -222,7 +405,23 @@ export function Publications() {
                     </span>
                   </div>
                   <div className="cActions">
-                    {a.published ? (
+                    {!!a.shots.length && (
+                      <button className="cSecondary" onClick={() => view(a)}>
+                        <Eye />
+                        Ver
+                      </button>
+                    )}
+                    {a.projectId ? (
+                      <a
+                        href={
+                          "/admin?tab=projects&edit=" +
+                          encodeURIComponent(a.projectId)
+                        }
+                        className="cSecondary"
+                      >
+                        Editar proyecto
+                      </a>
+                    ) : a.published ? (
                       <button
                         disabled={working}
                         className="cSecondary"
@@ -278,7 +477,7 @@ function AlbumEditor({
   choose,
 }: {
   album?: Gallery;
-  services: Content["services"];
+  services: Catalog["services"];
   back: () => void;
   working: boolean;
   run: (fn: () => Promise<string>) => Promise<void>;

@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { type Item, wa } from "./data";
-import { works, fromCatalog, type Album, type Shot } from "./works";
+import { fromCatalog, type Album, type Shot } from "./works";
 
 type Props = {
   projects: Item[];
@@ -218,17 +218,19 @@ export default function Portfolio({
     null,
   );
   const [limit, expand] = useState(9);
-  const [published, publish] = useState<Album[]>([]);
+  const [published, publish] = useState<Album[] | null>(null);
   useEffect(() => {
     let live = true;
     const refresh = () =>
       fetch("/api/galeria", { cache: "no-store" })
         .then(async (r) => {
-          if (!r.ok) return;
+          if (!r.ok) throw Error();
           const payload = (await r.json()) as { albums: Album[] };
           if (live && Array.isArray(payload.albums)) publish(payload.albums);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (live) publish((old) => old ?? []);
+        });
     refresh();
     window.addEventListener("focus", refresh);
     return () => {
@@ -236,7 +238,7 @@ export default function Portfolio({
       window.removeEventListener("focus", refresh);
     };
   }, []);
-  const albums = [...published, ...works, ...projects.map(fromCatalog)];
+  const albums = published ? [...published, ...projects.map(fromCatalog)] : [];
   const matching = albums.filter((a) => !category || a.category === category);
   const videos = matching.flatMap((album) =>
     album.shots.filter((s) => s.video).map((shot) => ({ shot, album })),
@@ -371,7 +373,12 @@ export default function Portfolio({
           );
         })}
       </div>
-      {!rows.length && (
+      {published === null && (
+        <div className="workMore" role="status">
+          Cargando trabajos…
+        </div>
+      )}
+      {published !== null && !rows.length && (
         <div className="workMore" role="status">
           <p>No hay {filter.toLowerCase()} para este servicio.</p>
           <button

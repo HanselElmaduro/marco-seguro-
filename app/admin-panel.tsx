@@ -30,6 +30,22 @@ export default function Admin({ initial }: { initial: Catalog }) {
     [busy, run] = useState(false),
     [note, say] = useState("");
   useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const section = params.get("tab");
+    if (
+      section === "services" ||
+      section === "projects" ||
+      section === "brands" ||
+      section === "social"
+    ) {
+      set(section);
+      if (section !== "social") {
+        const record = initial[section]?.find(
+          (item) => item.id === params.get("edit"),
+        );
+        if (record) open(record);
+      }
+    }
     request("pedidos")
       .then(list)
       .catch((e) => say(e.message));
@@ -102,8 +118,8 @@ export default function Admin({ initial }: { initial: Catalog }) {
       <h2>
         Marco <em>Seguro</em>
       </h2>
-      <a href="/crm" className="btn">
-        Abrir CRM y facturación
+      <a href="/crm?web=1" className="btn">
+        Volver a contenido web
       </a>
       <div className="filters">
         {(["orders", "services", "projects", "brands", "social"] as const).map(
