@@ -148,7 +148,7 @@ export function Login() {
   return (
     <div className="crm msAccess">
       <div className="msAccessPhoto">
-        <a href="/" className="cLogo">
+        <a href="/web" className="cLogo">
           <img width="48" height="48" src="/iconos/marca.webp" alt="" />
           <span>
             MARCO <b>SEGURO</b>
@@ -215,7 +215,7 @@ export function Login() {
               </button>
             </form>
           )}
-          <a href="/" className="msBack">
+          <a href="/web" className="msBack">
             Volver a la web
           </a>
         </div>

@@ -164,7 +164,7 @@ function Sheet({
 }
 function Logo() {
   return (
-    <a href="/" className="cLogo">
+    <a href="/web" className="cLogo">
       <img src="/iconos/marca.webp" width="40" height="40" alt="" />
       <span>
         MARCO <b>SEGURO</b>
@@ -498,7 +498,7 @@ function Panel({
             Administrar web <ArrowUpRight />
           </a>
         )}
-        <a href="/">
+        <a href="/web">
           Ver sitio web <ArrowUpRight />
         </a>
         <div>

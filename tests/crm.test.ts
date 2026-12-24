@@ -1,3 +1,4 @@
+import { publicDestination, publicRequest } from "../worker/sites";
 import { hashPassword, verifyPassword } from "../app/api/credentials";
 import { matchesMedia } from "../app/gallery";
 import test from "node:test";
@@ -189,4 +190,75 @@ test("La galería contrasta el formato declarado con la cabecera del archivo", (
     matchesMedia(Buffer.from("<html>archivo inválido</html>"), "image/jpeg"),
     false,
   );
+});
+
+test("Solo el dominio exacto del equipo habilita el CRM", () => {
+  const web = "https://www.example.com";
+  const team = "https://equipo.example.com";
+  const config = { CRM_ORIGIN: team, PUBLIC_ORIGIN: web };
+  const url = new URL(team);
+  assert.equal(publicDestination(url, config, false), web);
+  for (const origin of [
+    web,
+    team + ".example.org",
+    team + ":8081",
+    "http://equipo.example.com",
+    "http://crm.localhost:5173",
+  ]) {
+    assert.equal(publicDestination(new URL(origin), config, false), null);
+  }
+  for (const other of [
+    {},
+    { CRM_ORIGIN: team },
+    { ...config, PUBLIC_ORIGIN: team },
+    { ...config, PUBLIC_ORIGIN: team + ":8181" },
+    { ...config, PUBLIC_ORIGIN: "http://example.com" },
+    { ...config, CRM_ORIGIN: team + "/crm" },
+  ]) {
+    assert.equal(publicDestination(url, other, false), null);
+  }
+  assert.equal(
+    publicDestination(new URL("http://crm.localhost:5173/"), {}, true),
+    "http://localhost:5173",
+  );
+  assert.equal(
+    publicDestination(new URL("http://localhost:5173/crm"), {}, true),
+    null,
+  );
+});
+
+test("Las rutas públicas solo admiten consultas al catálogo, álbumes publicados y nuevas solicitudes", () => {
+  const allowed = (path: string, method = "GET") =>
+    publicRequest(new URL(path, "https://www.example.com"), method);
+  for (const path of [
+    "/",
+    "/proyectos",
+    "/contacto",
+    "/cotizacion",
+    "/nosotros",
+    "/servicios",
+    "/api/catalogo",
+    "/api/galeria",
+    "/api/galeria?archivo=demo",
+    "/api/archivos?id=demo",
+  ]) {
+    assert.equal(allowed(path), true);
+    assert.equal(allowed(path, "POST"), false);
+  }
+  for (const path of [
+    "/admin",
+    "/crm/",
+    "/crm.rsc",
+    "/crm?volver=admin",
+    "/api/crm",
+    "/api/sesion",
+    "/api/galeria?gestionar=1",
+    "/api/galeria/?gestionar",
+    "/api/pedidos",
+  ]) {
+    assert.equal(allowed(path), false);
+  }
+  assert.equal(allowed("/api/pedidos", "POST"), true);
+  assert.equal(allowed("/api/pedidos", "PATCH"), false);
+  assert.equal(allowed("/api/catalogo", "PUT"), false);
 });

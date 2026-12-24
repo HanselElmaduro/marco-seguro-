@@ -28,13 +28,13 @@ La base de datos de desarrollo se crea en `.wrangler/state`. El catálogo inicia
 
 ## Acceso al CRM
 
-Abre [el CRM local](http://localhost:5173/crm). La primera vez, introduce el código privado que imprime `npm run crm:setup` y elige tu usuario y contraseña. Guarda tus credenciales en un lugar seguro. El código solo sirve para crear la primera cuenta de propietario en esa base de datos. Después inicia sesión con tu usuario y contraseña. En **Mi cuenta** puedes cambiarlos y gestionar los accesos de Ventas.
+Guarda [el enlace independiente del CRM](http://crm.localhost:5173/) en tus favoritos. Usa el mismo puerto que la web. El sitio público omite los enlaces internos y responde con 404 en las rutas privadas. La primera vez, introduce el código privado que imprime `npm run crm:setup` y elige tu usuario y contraseña. Guarda tus credenciales en un lugar seguro. El código solo sirve para crear la primera cuenta de propietario en esa base de datos. Después inicia sesión con tu usuario y contraseña. En **Mi cuenta** puedes cambiarlos y gestionar los accesos de Ventas.
 
 Desde **Galería web → Nuevo álbum**, combina fotos y videos, elige la portada y guarda un borrador o pulsa **Publicar en la web**. Los álbumes publicados aparecen en **Trabajos realizados** y los cuatro primeros se muestran en Inicio. Las cargas locales solo aparecen en la web local.
 
-Consulta la [guía del CRM](docs/crm.md) para configurar permisos y probar el proceso de facturación.
+Consulta la [guía del CRM](docs/crm.md) para configurar los dos dominios, los permisos y el proceso de facturación. En producción, el panel queda deshabilitado hasta configurar sus direcciones HTTPS.
 
-## Recorrido de la web
+## Web pública y panel privado
 
 | Ruta | Qué puedes hacer |
 | --- | --- |

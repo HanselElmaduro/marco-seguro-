@@ -1,18 +1,8 @@
 "use client";
 import { useEffect, useState, useRef, type FormEvent } from "react";
-import {
-  Menu,
-  X,
-  Plus,
-  Check,
-  MapPin,
-  Clock3,
-  Phone,
-  LockKeyhole,
-} from "lucide-react";
+import { Menu, X, Plus, Check, MapPin, Clock3, Phone } from "lucide-react";
 import { type Catalog, type Item, initial, wa } from "./data";
 import Portfolio from "./portfolio";
-import Admin from "./admin-panel";
 import { Hero, Comparison, Ribbon, useReveal } from "./showcase";
 
 const links = ["Inicio", "Servicios", "Proyectos", "Nosotros", "Contacto"];
@@ -321,8 +311,7 @@ function Detail({
 }
 export default function Site({ page }: { page: string }) {
   const [open, menu] = useState(false),
-    [catalog, update] = useState<Catalog>(initial),
-    [owner, setOwner] = useState<boolean | null>(null);
+    [catalog, update] = useState<Catalog>(initial);
   const [cart, change] = useState<string[]>([]),
     [detail, show] = useState<{ item: Item; project: boolean } | null>(null),
     [failed, fail] = useState(false);
@@ -358,11 +347,10 @@ export default function Site({ page }: { page: string }) {
         change(stored.filter((x) => typeof x === "string"));
     } catch {}
     fetch("/api/catalogo")
-      .then((r) => r.json() as Promise<{ catalog: Catalog; owner: boolean }>)
+      .then((r) => r.json() as Promise<{ catalog: Catalog }>)
       .then((v) => {
         if (!v.catalog) throw Error();
         update(v.catalog);
-        setOwner(v.owner);
       })
       .catch(() => fail(true));
   }, []);
@@ -472,7 +460,7 @@ export default function Site({ page }: { page: string }) {
                 <Whatsapp />
               </span>
             </a>
-            {!["admin", "cotizacion", "contacto"].includes(page) && (
+            {!["cotizacion", "contacto"].includes(page) && (
               <a
                 className="floatWa"
                 aria-label="Contactar por WhatsApp"
@@ -563,26 +551,6 @@ export default function Site({ page }: { page: string }) {
         {page === "cotizacion" && (
           <Quote {...{ services, picked, toggle }} reset={() => select([])} />
         )}
-        {page === "admin" &&
-          (owner ? (
-            <Admin catalog={catalog} update={update} />
-          ) : (
-            <div className="wrap section">
-              {failed ? (
-                "El panel no está disponible en este momento."
-              ) : owner === null ? (
-                "Verificando acceso…"
-              ) : (
-                <>
-                  <h2>Administración</h2>
-                  <p>Acceso reservado al propietario de Marco Seguro.</p>
-                  <a className="btn" target="_top" href="/crm?volver=admin">
-                    Entrar con usuario y contraseña
-                  </a>
-                </>
-              )}
-            </div>
-          ))}
       </main>
 
       <footer>
@@ -608,10 +576,6 @@ export default function Site({ page }: { page: string }) {
         </div>
         <div className="wrap legal">
           <span>© Marco Seguro · Bayaguana, República Dominicana</span>
-          <a href="/admin">
-            <LockKeyhole size={14} />
-            Administración
-          </a>
         </div>
       </footer>
       {detail && category && (

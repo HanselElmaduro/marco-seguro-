@@ -18,13 +18,8 @@ async function request(url: string, method = "GET", data?: unknown) {
     );
   return r.json() as Promise<any>;
 }
-export default function Admin({
-  catalog,
-  update,
-}: {
-  catalog: Catalog;
-  update: (c: Catalog) => void;
-}) {
+export default function Admin({ initial }: { initial: Catalog }) {
+  const [catalog, update] = useState(initial);
   const [tab, set] = useState<
       "orders" | "services" | "projects" | "brands" | "social"
     >("orders"),

@@ -26,5 +26,5 @@ if (code.length < 20 || code.length > 256)
 console.log(
   "\nCódigo privado para la primera cuenta local de Marco Seguro\n\n" +
     code +
-    "\n\nNo lo compartas. Inicia npm run dev y abre /crm. Si ya creaste el propietario, el código no permite volver a registrarse.\n",
+    "\n\nNo lo compartas. Inicia npm run dev y abre http://crm.localhost:5173/. Si ya creaste el propietario, el código no permite volver a registrarse.\n",
 );

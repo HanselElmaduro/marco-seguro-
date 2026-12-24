@@ -5,7 +5,7 @@
 ## Probar la administración en local
 
 1. Sigue la [guía del CRM](crm.md) para aplicar las migraciones y crear la cuenta del propietario.
-2. Abre [la administración local](http://localhost:5173/admin) e inicia sesión con tu usuario y contraseña. El CRM y la administración comparten la sesión.
+2. Entra al [CRM local](http://crm.localhost:5173/) y selecciona **Administrar web**. El panel está reservado al propietario. La página pública no enlaza al panel.
 3. Haz las pruebas con datos ficticios. Mantén el servidor de desarrollo en tu equipo.
 
 ## Contenido y fotografía

@@ -146,7 +146,6 @@ nav,
 .bottom,
 .bottom > div,
 .legal,
-.legal a,
 .filters,
 .record,
 .choices button {
@@ -449,9 +448,6 @@ footer {
   border-top: 1px solid var(--line);
   padding-block: 24px;
   color: #b5b5b5;
-}
-.legal a {
-  gap: 6px;
 }
 main {
   min-height: 65vh;

@@ -29,7 +29,7 @@ const schema = z.object({
 });
 export async function GET() {
   return Response.json(
-    { catalog: await readCatalog(), owner: await isOwner() },
+    { catalog: await readCatalog() },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

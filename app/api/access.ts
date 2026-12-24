@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { accounts, sessions } from "@/db/schema";
 import { digest } from "./credentials";
 
-export const cookieName = "ms_crm";
+export const cookieName = import.meta.env.DEV ? "ms_crm" : "__Host-ms_crm";
 export async function currentSession() {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !/^[a-zA-Z0-9_-]{43}$/.test(token)) return null;

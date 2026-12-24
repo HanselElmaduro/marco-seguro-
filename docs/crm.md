@@ -24,7 +24,7 @@ npm.cmd run crm:setup
 npm.cmd run dev
 ```
 
-Si se pide confirmar las migraciones locales, pulsa Y y Enter. Copia el código privado que imprime la terminal y abre [el CRM](http://localhost:5173/crm) o la dirección y puerto indicados por el servidor, añadiendo `/crm`. Elige un usuario de 3 a 32 caracteres y una contraseña de 12 a 128 caracteres. El usuario se guarda en minúsculas. No compartas el código ni subas `.dev.vars` a Git.
+Si se pide confirmar las migraciones locales, pulsa Y y Enter. Copia el código privado que imprime la terminal y abre [el CRM](http://crm.localhost:5173/). Si la terminal indica otro puerto, cambia solo el número de puerto y conserva `crm.localhost`. Elige un usuario de 3 a 32 caracteres y una contraseña de 12 a 128 caracteres. El usuario se guarda en minúsculas. No compartas el código ni subas `.dev.vars` a Git.
 
 El primer registro crea la única cuenta de propietario. A partir de entonces solo necesitas `npm.cmd run dev` para arrancar el servidor y tu usuario y contraseña para entrar. Guarda la contraseña en un gestor. El código de activación no restablece la contraseña. No hay recuperación por correo.
 
@@ -38,7 +38,7 @@ En **Mi cuenta**, confirma tu contraseña actual para editar tu usuario o clave.
 4. **Guardar borrador** mantiene el álbum privado. **Publicar en la web** lo coloca al principio de [Trabajos realizados](http://localhost:5173/proyectos) y entre los cuatro destacados de Inicio. Usa **Ver galería** para comprobarlo.
 5. Para modificar un álbum publicado, pulsa **Retirar de la web**. Podrás editarlo, eliminarlo o volver a publicarlo. Los trabajos originales de la página se conservan.
 
-El sitio local y el publicado tienen bases de datos y archivos separados. Cuando la versión esté desplegada, entra en el CRM del dominio público para publicar allí.
+El sitio local y el publicado tienen bases de datos y archivos separados. Cuando la versión esté desplegada, entra en la dirección privada del CRM de producción para publicar allí.
 
 ## De una consulta a una instalación
 
@@ -69,6 +69,21 @@ El propietario crea los usuarios desde **Mi cuenta → Equipo de ventas**. Cada 
 Las solicitudes se leen desde la tabla existente `requests`. La migración [0001_crm.sql](../drizzle/0001_crm.sql) crea las tablas de clientes, documentos y pagos. También comprueba el saldo dentro de cada inserción y bloquea las anulaciones de documentos vinculados. Los importes se almacenan como centavos. Facturas y cotizaciones comparten un contador interno y llevan prefijos distintos.
 
 Los documentos son de uso interno. No se generan NCF ni e-CF, no se calculan impuestos automáticamente y el sistema no envía información a la DGII. Registrar un abono documenta un pago recibido y no mueve dinero.
+
+## Direcciones separadas
+
+En desarrollo basta con un solo `npm run dev`. La [web para clientes](http://localhost:5173/) recibe cotizaciones y muestra los álbumes publicados. El [acceso del equipo](http://crm.localhost:5173/) pide usuario y contraseña. En **Administrar web** el propietario encuentra el catálogo, los logos y las redes. La sesión de la dirección antigua no se transfiere. Los usuarios y sus datos se conservan.
+
+Para producción, conecta dos dominios HTTPS distintos al mismo Worker. Así comparten los datos de D1 y los archivos de R2. Define en el servidor las siguientes variables, sustituyendo los dominios de ejemplo por los tuyos.
+
+```dotenv
+PUBLIC_ORIGIN=https://www.example.com
+CRM_ORIGIN=https://equipo.example.com
+```
+
+Escribe solo el origen, sin rutas ni parámetros. Si falta una variable, el dominio coincide o las direcciones no son HTTPS, el Worker solo atiende las rutas públicas. Usa el dominio original de cada petición al configurar el alojamiento. El panel no usa cabeceras de reenvío para elegir el dominio. Las direcciones de vista previa se consideran públicas salvo que se configuren expresamente como origen del CRM.
+
+Prueba que `/crm`, `/admin`, `/api/sesion` y `/api/crm` devuelvan 404 en la web pública. Verifica que el dominio privado abra el inicio de sesión y que una cotización enviada desde la web llegue a **Solicitudes**. El acceso por una dirección separada mantiene el inicio de sesión obligatorio. Quien conozca ese dominio puede ver el formulario de acceso.
 
 ## Verificación antes del despliegue
 
