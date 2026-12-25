@@ -318,3 +318,55 @@ test("Una lectura comprimida solo permite guardar la misma versión de Blob", as
     writeRevision('W/"v1"', async () => ({ etag: 'W/"v1"' })),
   );
 });
+
+test("La entrega revoca las sesiones, consume la invitación y conserva la cuenta", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(readFileSync("drizzle/0002_accounts_gallery.sql", "utf8"));
+    db.exec(readFileSync("drizzle/0004_owner_transfer.sql", "utf8"));
+    db.exec(`
+      INSERT INTO crm_accounts VALUES ('owner','anterior','hash1','Propietario');
+      INSERT INTO crm_accounts VALUES ('other','ventas','hash2','Ventas');
+      INSERT INTO crm_sessions VALUES ('old','owner',500),('other-session','other',500);
+      INSERT INTO crm_owner_transfer (id,invitation,expires,proof,valid_until,email)
+      VALUES ('owner','invite',100,'proof',50,'owner@example.com');
+    `);
+    const confirm = db.prepare(`
+      UPDATE crm_accounts SET username='owner@example.com',password='hash3'
+      WHERE id='owner' AND EXISTS(
+        SELECT 1 FROM crm_owner_transfer WHERE id='owner' AND proof=? AND valid_until>? AND expires>?
+      )
+    `);
+    assert.equal(confirm.run("invalid", 10, 10).changes, 0);
+    assert.equal(confirm.run("proof", 50, 50).changes, 0);
+    assert.equal(confirm.run("proof", 10, 10).changes, 1);
+    assert.equal(confirm.run("proof", 10, 10).changes, 0);
+    assert.equal(
+      db.prepare("SELECT account FROM crm_sessions").all().length,
+      1,
+    );
+    assert.equal(
+      db.prepare("SELECT account FROM crm_sessions").get()?.account,
+      "other",
+    );
+    assert.equal(
+      db.prepare("SELECT username FROM crm_accounts WHERE id='owner'").get()
+        ?.username,
+      "owner@example.com",
+    );
+    assert.equal(
+      db.prepare("SELECT * FROM crm_owner_transfer").get(),
+      undefined,
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test("La web pública no permite pedir ni confirmar entregas", () => {
+  for (const method of ["GET", "POST"])
+    assert.equal(
+      publicRequest(new URL("https://web.example.com/api/entrega"), method),
+      false,
+    );
+});

@@ -988,7 +988,7 @@
 }
 .msAccess h1 {
   font:
-    500 clamp(35px, 3.5vw, 52px)/1.1 Play,
+    500 clamp(35px, 3.5vw, 52px) / 1.1 Play,
     Georgia,
     serif;
   letter-spacing: -0.048em;
@@ -1471,4 +1471,28 @@
     padding: 6px;
     font-size: 14px;
   }
+}
+
+.msTransfer > button {
+  margin: 12px 8px 0 0;
+}
+.msMailNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff4dd;
+  color: #674010;
+}
+.msTransfer .cError {
+  margin: 12px 0;
+}
+.msAccessMain p,
+.cBottom span,
+.msAccounts p {
+  overflow-wrap: anywhere;
+}
+.msAccessMain > div > .cPrimary {
+  width: 100%;
 }

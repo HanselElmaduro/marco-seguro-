@@ -117,3 +117,16 @@ export const uploads = sqliteTable(
   },
   (t) => [index("web_gallery_uploads").on(t.gallery)],
 );
+
+export const ownerTransfer = sqliteTable("crm_owner_transfer", {
+  id: text("id")
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  invitation: text("invitation").notNull().unique(),
+  expires: integer("expires").notNull(),
+  email: text("email"),
+  proof: text("proof"),
+  validUntil: integer("valid_until"),
+  sentAt: integer("sent_at").notNull().default(0),
+  sends: integer("sends").notNull().default(0),
+});

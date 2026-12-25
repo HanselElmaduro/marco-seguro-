@@ -98,3 +98,17 @@ Los datos de esta versión para volúmenes pequeños se guardan en un archivo SQ
 El propietario puede buscar y filtrar trabajos por servicio, estado y tipo de archivo. Pulsa **Ver** para recorrer las fotos y reproducir los videos. La migración [0003](../drizzle/0003_existing_works.sql) registra 17 álbumes originales en la misma galería que las nuevas publicaciones. Los 7 proyectos del catálogo también aparecen aquí con acceso a su editor. En conjunto son 77 fotos y 5 videos iniciales. Retirar un álbum original lo oculta de la galería, pero sus archivos estáticos siguen disponibles en sus direcciones originales.
 
 **Portada** y **Antes y después** muestran el material usado por la web. Los ejemplos ilustrativos y la identidad fija se consultan aquí y se cambian desde el código. **Servicios** y **Marca y contacto** enlazan a los editores de servicios, logos e Instagram. En desarrollo, después de actualizar el repositorio ejecuta `npm.cmd run db:local` en Windows para registrar los álbumes existentes. En Vercel la migración se aplica automáticamente.
+
+## Entregar el CRM al propietario
+
+No hace falta conocer el correo del dueño con antelación. Se conserva la misma cuenta interna y todos los datos del negocio.
+
+1. El propietario actual entra en **Mi cuenta → Entregar el CRM**, confirma su contraseña y copia la invitación. El enlace es privado y permite elegir el correo del nuevo dueño. Compártelo directamente con esa persona. Solo se muestra al crearlo. Caduca en 24 horas y se puede cancelar desde **Mi cuenta**.
+2. El nuevo dueño abre la invitación, escribe su correo y pulsa **Enviar enlace**. Se permiten hasta cinco envíos por invitación, con un minuto de espera entre ellos. Un nuevo envío sustituye al anterior.
+3. Abre el último mensaje, elige una contraseña de 12 a 128 caracteres y confirma. El enlace dura 15 minutos como máximo y vence con la invitación. La entrega cierra las sesiones previas y desactiva el usuario anterior. En adelante se accede con el correo verificado y la nueva contraseña.
+
+### Configuración del remitente
+
+El servidor usa [Resend](https://resend.com/docs/api-reference/emails/send-email). Configura en Vercel el secreto de envío `RESEND_API_KEY`, una dirección de un dominio verificado en `CRM_MAIL_FROM` y el origen privado HTTPS en `CRM_ORIGIN`. Usa solo la dirección del remitente, sin nombre ni corchetes. Desactiva el seguimiento de clics en estos correos para mantener intacto el enlace de confirmación. Vuelve a desplegar después de configurar las variables. La dirección de envío es independiente del correo con el que el dueño entra al CRM.
+
+Si faltan las variables se conserva el acceso actual y se muestra un aviso en **Mi cuenta**. Antes de entregar, verifica la recepción con una invitación de prueba en un buzón autorizado. Cancélala antes de confirmar una contraseña para no transferir el acceso. En desarrollo aplica también la migración [0004](../drizzle/0004_owner_transfer.sql) con `npm run db:local`.

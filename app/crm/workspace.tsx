@@ -43,7 +43,7 @@ import {
 import { ClientForm, Editor, PayForm, JobForm, type Write } from "./forms";
 import type { Order } from "../data";
 
-import { Login, Account, session } from "./account";
+import { Login, Account, session, AcceptInvite } from "./account";
 import { Publications } from "./publications";
 const sections = [
   "Resumen",
@@ -184,7 +184,18 @@ export default function Workspace() {
   const [data, set] = useState<Data | "login" | "denied" | "failed" | null>(
     null,
   );
+  const [handoff, setHandoff] = useState("");
   const [target, choose] = useState("");
+  useEffect(() => {
+    const checkLink = () => {
+      if (!/^#(entrega|confirmar)=/.test(location.hash)) return;
+      setHandoff(location.hash);
+      history.replaceState(null, "", location.pathname);
+    };
+    checkLink();
+    window.addEventListener("hashchange", checkLink);
+    return () => window.removeEventListener("hashchange", checkLink);
+  }, []);
   useEffect(() => {
     choose(new URLSearchParams(location.search).get("solicitud") || "");
     load()
@@ -213,6 +224,7 @@ export default function Workspace() {
       document.removeEventListener("visibilitychange", check);
     };
   }, [data]);
+  if (handoff) return <AcceptInvite key={handoff} fragment={handoff} />;
   if (data === "login" || data === "denied") return <Login />;
   if (!data || data === "failed")
     return (
@@ -580,7 +592,7 @@ function Panel({
               <div className="cHeading">
                 <h1>Mi cuenta</h1>
               </div>
-              <Account username={data.username || ""} />
+              <Account username={data.username || ""} owner={owner} />
             </>
           ) : (
             <>

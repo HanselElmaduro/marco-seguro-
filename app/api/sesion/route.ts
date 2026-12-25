@@ -1,5 +1,5 @@
 import { development, hostedOnVercel, setupDigest } from "@/db/runtime";
-import { eq, lte, sql } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { accounts, attempts, sessions } from "@/db/schema";
@@ -13,6 +13,10 @@ const username = z
   .trim()
   .toLowerCase()
   .regex(/^[a-z0-9][a-z0-9._-]{2,31}$/);
+const identifier = z.union([
+  username,
+  z.string().trim().toLowerCase().email().max(254),
+]);
 const password = z
   .string()
   .min(12)
@@ -26,12 +30,12 @@ const input = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("login"),
-    username,
+    username: identifier,
     password: z.string().min(1).max(128),
   }),
   z.object({
     action: z.literal("update"),
-    username,
+    username: identifier,
     password: password.optional(),
     current: z.string().min(1).max(128),
   }),
@@ -85,7 +89,13 @@ export async function GET(req: Request) {
   try {
     const session = await currentSession();
     if (session) return reply({ username: session.username });
-    if (await ownerExists()) return reply({ setup: false });
+    const owner = await getDb()
+      .select({ username: accounts.username })
+      .from(accounts)
+      .where(eq(accounts.id, "owner"))
+      .get();
+    if (owner)
+      return reply({ setup: false, emailLogin: owner.username.includes("@") });
     return canSetup(req)
       ? reply({ setup: true })
       : reply({ setup: false, pending: true });
@@ -160,6 +170,7 @@ export async function POST(req: Request) {
       );
     stage = "credentials";
     let account = "owner";
+    let checkedPassword = "";
     if (op.action !== "setup") {
       const user = await db
         .select()
@@ -179,15 +190,34 @@ export async function POST(req: Request) {
       )
         return fail("Usuario o contraseña incorrectos.", 401);
       account = user.id;
+      checkedPassword = user.password;
       if (op.action === "update") {
+        if (
+          (user.username.includes("@") || op.username.includes("@")) &&
+          user.username !== op.username
+        )
+          return fail(
+            "Para cambiar el correo debes verificar la nueva dirección.",
+            403,
+          );
         const newHash = op.password ? hashPassword(op.password) : user.password;
-        await db.batch([
-          db
-            .update(accounts)
-            .set({ username: op.username, password: newHash })
-            .where(eq(accounts.id, account)),
-          db.delete(sessions).where(eq(sessions.account, account)),
-        ]);
+        const changed = await db
+          .update(accounts)
+          .set({ username: op.username, password: newHash })
+          .where(
+            and(
+              eq(accounts.id, account),
+              eq(accounts.password, user.password),
+              eq(accounts.username, user.username),
+            ),
+          )
+          .returning({ id: accounts.id })
+          .get();
+        if (!changed)
+          return fail("La cuenta cambió. Vuelve a iniciar sesión.", 401);
+        if (account !== "owner")
+          await db.delete(sessions).where(eq(sessions.account, account));
+        checkedPassword = newHash;
       }
     }
     const token = secret(),
@@ -197,23 +227,51 @@ export async function POST(req: Request) {
       db.delete(attempts).where(eq(attempts.key, rateKey)),
       db.delete(attempts).where(lte(attempts.expires, now)),
       db.delete(sessions).where(lte(sessions.expires, now)),
-      db
-        .insert(sessions)
-        .values({ digest: digest(token), account, expires: now + ttl * 1000 }),
     ] as const;
     if (op.action === "setup") {
       await db.batch([
-        db
-          .insert(accounts)
-          .values({
-            id: account,
-            username: op.username,
-            password: hashPassword(op.password),
-            role: "Propietario",
-          }),
+        db.insert(accounts).values({
+          id: account,
+          username: op.username,
+          password: hashPassword(op.password),
+          role: "Propietario",
+        }),
         ...sessionWrites,
+        db
+          .insert(sessions)
+          .values({
+            digest: digest(token),
+            account,
+            expires: now + ttl * 1000,
+          }),
       ]);
-    } else await db.batch([...sessionWrites]);
+    } else {
+      // Never sign in an old owner if the handoff completed during verification.
+      const [, , , issued] = await db.batch([
+        ...sessionWrites,
+        db
+          .insert(sessions)
+          .select(
+            db
+              .select({
+                digest: sql<string>`${digest(token)}`.as("digest"),
+                account: accounts.id,
+                expires: sql<number>`${now + ttl * 1000}`.as("expires"),
+              })
+              .from(accounts)
+              .where(
+                and(
+                  eq(accounts.id, account),
+                  eq(accounts.password, checkedPassword),
+                  eq(accounts.username, op.username),
+                ),
+              ),
+          )
+          .returning({ account: sessions.account }),
+      ]);
+      if (!issued.length)
+        return fail("La cuenta cambió. Vuelve a iniciar sesión.", 401);
+    }
     return withCookie(req, token);
   } catch (e) {
     if (/UNIQUE constraint/.test(String(e) + String((e as Error).cause)))

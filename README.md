@@ -78,3 +78,7 @@ Esta versión incluye la web, el panel de solicitudes y el CRM. Los PDF son docu
 La [guía de publicación](docs/crm.md#publicar-en-vercel) explica cómo asignar las dos direcciones al mismo proyecto, preparar el almacenamiento privado y crear la primera cuenta. La base local de pruebas permanece en tu equipo.
 
 El panel **Contenido web** muestra los álbumes originales y los proyectos del catálogo junto a las nuevas cargas. Incluye la portada, los servicios, las comparaciones y los datos de marca. Consulta [cómo gestionarlos y actualizar la base local](docs/crm.md#contenido-web).
+
+### Entrega al dueño
+
+Desde **Mi cuenta → Entregar el CRM** se puede generar una invitación privada para que el propietario confirme su correo y elija su contraseña sin cambiar los datos del negocio. Consulta la [configuración del remitente y los pasos de entrega](docs/crm.md#entregar-el-crm-al-propietario).
