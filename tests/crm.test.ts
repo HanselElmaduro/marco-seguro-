@@ -370,3 +370,62 @@ test("La web pública no permite pedir ni confirmar entregas", () => {
       false,
     );
 });
+
+test("Un enlace de empleado solo crea una cuenta de ventas y la suspensión revoca su sesión", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    for (const file of [
+      "0002_accounts_gallery",
+      "0004_owner_transfer",
+      "0005_team",
+    ])
+      db.exec(readFileSync("drizzle/" + file + ".sql", "utf8"));
+    db.exec(`INSERT INTO crm_accounts(id,username,password,role) VALUES ('owner','admin','hash','Propietario');
+      INSERT INTO crm_team_invites VALUES ('staff@example.com','token',100,500);
+      INSERT INTO crm_team_invites VALUES ('second@example.com','spare',100,500);`);
+    const accept = db.prepare(
+      "INSERT INTO crm_accounts (id,username,password,role) SELECT ?,email,'hash2','Ventas' FROM crm_team_invites WHERE proof=? AND expires>?",
+    );
+    assert.equal(accept.run("id", "token", 500).changes, 0);
+    assert.equal(accept.run("staff", "token", 110).changes, 1);
+    assert.equal(accept.run("replay", "token", 120).changes, 0);
+    assert.equal(
+      db.prepare("SELECT username FROM crm_accounts WHERE role='Ventas'").get()
+        ?.username,
+      "staff@example.com",
+    );
+    db.exec(
+      "INSERT INTO crm_sessions VALUES ('a','owner',500),('b','staff',500);UPDATE crm_accounts SET disabled=1 WHERE id='staff';",
+    );
+    assert.deepEqual(
+      db
+        .prepare("SELECT account FROM crm_sessions")
+        .all()
+        .map((x) => x.account),
+      ["owner"],
+    );
+    assert.throws(() =>
+      db.exec("UPDATE crm_accounts SET disabled=1 WHERE id='owner'"),
+    );
+    db.exec("UPDATE crm_accounts SET disabled=0 WHERE id='staff';");
+    assert.equal(
+      db.prepare("SELECT 1 FROM crm_sessions WHERE account='staff'").get(),
+      undefined,
+    );
+    db.exec(
+      "UPDATE crm_accounts SET username='new@example.com' WHERE id='owner';",
+    );
+    assert.equal(db.prepare("SELECT 1 FROM crm_team_invites").get(), undefined);
+    assert.equal(db.prepare("SELECT count(*) n FROM crm_accounts").get()?.n, 2);
+  } finally {
+    db.close();
+  }
+});
+
+test("El directorio y las invitaciones de personal solo están en el dominio del CRM", () => {
+  for (const method of ["GET", "POST", "HEAD"])
+    assert.equal(
+      publicRequest(new URL("https://web.example.com/api/usuarios"), method),
+      false,
+    );
+});

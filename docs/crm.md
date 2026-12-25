@@ -26,7 +26,7 @@ Si se pide confirmar las migraciones locales, pulsa Y y Enter. Abre [el CRM](htt
 
 La primera vez que abras el CRM local, elige tu usuario, escribe dos veces la contraseña y pulsa **Crear cuenta y entrar**. El registro se cierra al crear la cuenta. Si ya existe, verás directamente el inicio de sesión. A partir de entonces solo necesitas `npm.cmd run dev` para arrancar el servidor y tu usuario y contraseña para entrar. Guarda la contraseña en un gestor. No hay recuperación por correo.
 
-En **Mi cuenta**, confirma tu contraseña actual para editar tu usuario o clave. Al guardar se cierran las demás sesiones. Cada sesión dura ocho horas. Usa el botón de salida junto al nombre de usuario para cerrarla antes.
+En **Mi cuenta**, confirma tu contraseña actual para cambiar la clave. El correo verificado se conserva. Al guardar se cierran las demás sesiones. Cada sesión dura ocho horas. Usa el botón de salida junto al nombre de usuario para cerrarla antes.
 
 ## Publicar fotos y videos
 
@@ -50,7 +50,7 @@ El sitio local y el publicado tienen bases de datos y archivos separados. Cuando
 
 ## Acceso
 
-Esta versión permite crear una sola cuenta inicial desde el CRM local. La gestión de usuarios adicionales queda fuera de esta versión. Las cuentas existentes conservan sus permisos y contraseñas.
+Esta versión permite crear una sola cuenta inicial desde el CRM local. Después, solo el administrador puede invitar a empleados desde **Usuarios**. Las cuentas existentes conservan sus permisos y contraseñas.
 
 ## Datos y alcance
 
@@ -71,7 +71,7 @@ CRM_ORIGIN=https://equipo.example.com
 
 Escribe solo el origen, sin rutas ni parámetros. Si falta una variable, el dominio coincide o las direcciones no son HTTPS, el Worker solo atiende las rutas públicas. Usa el dominio original de cada petición al configurar el alojamiento. El panel no usa cabeceras de reenvío para elegir el dominio. Las direcciones de vista previa se consideran públicas salvo que se configuren expresamente como origen del CRM.
 
-Prueba que `/crm`, `/admin`, `/api/sesion` y `/api/crm` devuelvan 404 en la web pública. Verifica que el dominio privado abra el inicio de sesión y que una cotización enviada desde la web llegue a **Solicitudes**. El acceso por una dirección separada mantiene el inicio de sesión obligatorio. Quien conozca ese dominio puede ver el formulario de acceso.
+Prueba que `/crm`, `/admin`, `/api/sesion`, `/api/usuarios`, `/api/entrega` y `/api/crm` devuelvan 404 en la web pública. Verifica que el dominio privado abra el inicio de sesión y que una cotización enviada desde la web llegue a **Solicitudes**. El acceso por una dirección separada mantiene el inicio de sesión obligatorio. Quien conozca ese dominio puede ver el formulario de acceso.
 
 ## Verificación antes del despliegue
 
@@ -112,3 +112,15 @@ No hace falta conocer el correo del dueño con antelación. Se conserva la misma
 El servidor usa [Resend](https://resend.com/docs/api-reference/emails/send-email). Configura en Vercel el secreto de envío `RESEND_API_KEY`, una dirección de un dominio verificado en `CRM_MAIL_FROM` y el origen privado HTTPS en `CRM_ORIGIN`. Usa solo la dirección del remitente, sin nombre ni corchetes. Desactiva el seguimiento de clics en estos correos para mantener intacto el enlace de confirmación. Vuelve a desplegar después de configurar las variables. La dirección de envío es independiente del correo con el que el dueño entra al CRM.
 
 Si faltan las variables se conserva el acceso actual y se muestra un aviso en **Mi cuenta**. Antes de entregar, verifica la recepción con una invitación de prueba en un buzón autorizado. Cancélala antes de confirmar una contraseña para no transferir el acceso. En desarrollo aplica también la migración [0004](../drizzle/0004_owner_transfer.sql) con `npm run db:local`.
+
+
+## Usuarios e invitaciones
+
+El dueño elige su propio correo al abrir el enlace privado de entrega. El mensaje de confirmación llega a esa misma dirección. Cuando se activa el nuevo propietario se cancelan las invitaciones pendientes del administrador anterior. Las cuentas ya activas permanecen disponibles para que el dueño las revise.
+
+1. El administrador abre **Usuarios**, escribe el correo del empleado y pulsa **Enviar invitación**. El remitente debe estar configurado como se explica arriba.
+2. El empleado recibe el enlace en su correo y elige su contraseña. Su dirección verificada es su usuario. La invitación es personal, de un solo uso y válida durante 48 horas.
+3. En **Usuarios** se pueden buscar cuentas, filtrar por estado y cancelar o reenviar una invitación. Un reenvío sustituye al enlace anterior. Se permite un envío por minuto para cada dirección y hasta 30 intentos por hora para el equipo.
+4. **Suspender** cierra las sesiones del empleado. **Reactivar** permite iniciar una sesión nueva. Las dos acciones conservan los registros de negocio.
+
+Los empleados tienen el perfil **Ventas**. Pueden consultar y gestionar clientes, solicitudes, cotizaciones, facturas e instalaciones. Solo el administrador puede gestionar usuarios y contenido web, registrar abonos o anular documentos. En desarrollo aplica [0005_team.sql](../drizzle/0005_team.sql) con `npm run db:local`. En Vercel se aplica al abrir la base de datos.

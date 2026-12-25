@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { and, eq, gt, lte, lt, sql, exists } from "drizzle-orm";
+import { and, eq, gt, lte, lt, sql, exists, ne, notExists } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   accounts,
+  teamInvites,
   attempts,
   ownerTransfer as transfer,
   sessions,
@@ -174,6 +175,28 @@ export async function POST(req: Request) {
         .where(
           and(
             eq(transfer.invitation, invitation),
+            notExists(
+              db
+                .select({ id: accounts.id })
+                .from(accounts)
+                .where(
+                  and(
+                    ne(accounts.id, "owner"),
+                    eq(accounts.username, op.email),
+                  ),
+                ),
+            ),
+            notExists(
+              db
+                .select({ email: teamInvites.email })
+                .from(teamInvites)
+                .where(
+                  and(
+                    eq(teamInvites.email, op.email),
+                    gt(teamInvites.expires, now),
+                  ),
+                ),
+            ),
             gt(transfer.expires, now),
             lte(transfer.sentAt, now - 60000),
             lt(transfer.sends, 5),
@@ -193,7 +216,7 @@ export async function POST(req: Request) {
         return fail(
           current.sends >= 5
             ? "Se alcanzó el límite de envíos. Solicita otra invitación."
-            : "Espera un minuto antes de pedir otro correo.",
+            : "Verifica que no sea un correo de empleado y espera un minuto antes de volver a intentarlo.",
           429,
         );
       }

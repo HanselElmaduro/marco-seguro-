@@ -186,7 +186,8 @@ export async function POST(req: Request) {
           op.action === "update" ? op.current : op.password,
           user?.password,
         ) ||
-        !user
+        !user ||
+        user.disabled
       )
         return fail("Usuario o contraseña incorrectos.", 401);
       account = user.id;
@@ -207,6 +208,7 @@ export async function POST(req: Request) {
           .where(
             and(
               eq(accounts.id, account),
+              eq(accounts.disabled, false),
               eq(accounts.password, user.password),
               eq(accounts.username, user.username),
             ),
@@ -237,13 +239,11 @@ export async function POST(req: Request) {
           role: "Propietario",
         }),
         ...sessionWrites,
-        db
-          .insert(sessions)
-          .values({
-            digest: digest(token),
-            account,
-            expires: now + ttl * 1000,
-          }),
+        db.insert(sessions).values({
+          digest: digest(token),
+          account,
+          expires: now + ttl * 1000,
+        }),
       ]);
     } else {
       // Never sign in an old owner if the handoff completed during verification.
@@ -262,6 +262,7 @@ export async function POST(req: Request) {
               .where(
                 and(
                   eq(accounts.id, account),
+                  eq(accounts.disabled, false),
                   eq(accounts.password, checkedPassword),
                   eq(accounts.username, op.username),
                 ),

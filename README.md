@@ -82,3 +82,5 @@ El panel **Contenido web** muestra los álbumes originales y los proyectos del c
 ### Entrega al dueño
 
 Desde **Mi cuenta → Entregar el CRM** se puede generar una invitación privada para que el propietario confirme su correo y elija su contraseña sin cambiar los datos del negocio. Consulta la [configuración del remitente y los pasos de entrega](docs/crm.md#entregar-el-crm-al-propietario).
+
+En **Usuarios**, el dueño invita a empleados por correo y gestiona sus accesos. Cada persona crea su propia contraseña desde el mensaje de invitación. Consulta [Usuarios e invitaciones](docs/crm.md#usuarios-e-invitaciones).

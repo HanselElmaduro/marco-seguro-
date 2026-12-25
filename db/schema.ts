@@ -72,7 +72,14 @@ export const payments = sqliteTable(
   (t) => [index("crm_payment_invoice").on(t.invoice)],
 );
 
+export const teamInvites = sqliteTable("crm_team_invites", {
+  email: text("email").primaryKey(),
+  proof: text("proof").notNull().unique(),
+  sentAt: integer("sent_at").notNull(),
+  expires: integer("expires").notNull(),
+});
 export const accounts = sqliteTable("crm_accounts", {
+  disabled: integer("disabled", { mode: "boolean" }).notNull().default(false),
   id: text("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),

@@ -1496,3 +1496,92 @@
 .msAccessMain > div > .cPrimary {
   width: 100%;
 }
+.crm .msInvite form,
+.msTeamTools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.crm .msInvite form {
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  margin: 18px 0 0;
+}
+.msInvite form button {
+  min-height: 46px;
+}
+.msInvite .msMailNotice {
+  margin-top: 15px;
+}
+.msTeam article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(150px, auto);
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--edge);
+  padding: 18px 0;
+}
+.msTeam article:last-child {
+  padding-bottom: 0;
+}
+.msTeamTools {
+  margin-bottom: 18px;
+}
+.msTeam article strong,
+.msTeamAlert {
+  overflow-wrap: anywhere;
+}
+.msTeam article small {
+  display: block;
+  margin-top: 4px;
+}
+.msTeam article .cActions {
+  justify-content: flex-end;
+}
+.msTeamTools select {
+  min-width: 150px;
+}
+.msPerson {
+  background: #f5ead3;
+  border-radius: 50%;
+  color: var(--bronze);
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 1100px) {
+  .msTeam article {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .msTeam article .cActions {
+    grid-column: 2/-1;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 590px) {
+  .crm .msInvite form,
+  .msTeamTools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .msTeam article .cActions {
+    grid-column: 1/-1;
+  }
+  .msTeam article {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .msPerson {
+    display: none;
+  }
+  .msTeam .cActions button {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .msTeam article strong {
+    font-size: 14px;
+  }
+}

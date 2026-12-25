@@ -132,7 +132,7 @@ function formPayload(form: HTMLFormElement, action: string) {
     throw Error("Las contraseñas no coinciden.");
   fields.delete("repeat");
   if (!fields.get("password")) fields.delete("password");
-  return { action, ...Object.fromEntries(fields) };
+  return { action, ...Object.fromEntries(fields) } as Record<string, unknown>;
 }
 export function Login() {
   const [first, setFirst] = useState<string>();
@@ -313,8 +313,8 @@ type HandoffResponse = {
   invitation?: string;
   error?: string;
 };
-async function handoff(body?: Record<string, unknown>) {
-  const r = await fetch("/api/entrega", {
+async function handoff(body?: Record<string, unknown>, employee = false) {
+  const r = await fetch(employee ? "/api/usuarios" : "/api/entrega", {
     method: body ? "POST" : "GET",
     cache: "no-store",
     headers: { "Content-Type": "application/json", "X-Marco": "1" },
@@ -364,9 +364,10 @@ function OwnerInvite() {
     <section className="cCard msTransfer">
       <h2>Entregar el CRM</h2>
       <p>
-        El dueño recibirá una invitación privada que tú compartes. Podrá
-        verificar su correo y elegir su contraseña. Cuando termine, se cerrarán
-        tus sesiones y él tendrá el control del CRM.
+        Comparte el enlace privado de registro solo con el dueño. Él escribirá
+        su correo y recibirá allí el mensaje para crear su cuenta. Al terminar
+        tendrá el control del CRM y se cerrarán tus sesiones. Para invitar
+        empleados, entra en Usuarios.
       </p>
       {error && (
         <div className="cError" role="alert">
@@ -432,7 +433,7 @@ function OwnerInvite() {
             <Password current label="Tu contraseña actual" />
             <button disabled={busy} className="cPrimary">
               <KeyRound />
-              {busy ? "Preparando…" : "Crear invitación privada"}
+              {busy ? "Preparando…" : "Preparar acceso del dueño"}
             </button>
             <small>
               Válida durante 24 horas. Puedes cancelarla antes de que se
@@ -450,7 +451,10 @@ function OwnerInvite() {
   );
 }
 export function AcceptInvite({ fragment }: { fragment: string }) {
-  const proof = fragment.match(/^#confirmar=([a-zA-Z0-9_-]{43})$/)?.[1],
+  const employee = fragment.startsWith("#empleado=");
+  const proof = fragment.match(
+      /^#(?:confirmar|empleado)=([a-zA-Z0-9_-]{43})$/,
+    )?.[1],
     invitation = fragment.match(/^#entrega=([a-zA-Z0-9_-]{43})$/)?.[1];
   const [email, setEmail] = useState(""),
     [busy, lock] = useState(false),
@@ -459,14 +463,14 @@ export function AcceptInvite({ fragment }: { fragment: string }) {
     [done, finish] = useState(false);
   useEffect(() => {
     if (proof)
-      handoff({ action: "inspect", proof })
+      handoff({ action: "inspect", proof }, employee)
         .then((v) => setEmail(v.email || ""))
         .catch((e) => warn(message(e)));
     else if (!invitation)
       warn(
         "El enlace está incompleto. Ábrelo de nuevo desde el mensaje original.",
       );
-  }, [proof, invitation]);
+  }, [proof, invitation, employee]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -477,7 +481,11 @@ export function AcceptInvite({ fragment }: { fragment: string }) {
         await handoff({ action: "request", invitation, email });
         mark(true);
       } else if (proof) {
-        await handoff({ ...formPayload(e.currentTarget, "complete"), proof });
+        const values = formPayload(e.currentTarget, "complete");
+        await handoff(
+          { action: "complete", password: values.password, proof },
+          employee,
+        );
         finish(true);
       }
     } catch (e) {
@@ -494,8 +502,10 @@ export function AcceptInvite({ fragment }: { fragment: string }) {
           : sent
             ? "Revisa tu correo"
             : proof
-              ? "Elige tu contraseña"
-              : "Activa tu cuenta"}
+              ? employee
+                ? "Únete al equipo"
+                : "Elige tu contraseña"
+              : "Crea tu cuenta de propietario"}
       </h1>
       {error && (
         <div role="alert" className="cError">
@@ -558,10 +568,17 @@ export function AcceptInvite({ fragment }: { fragment: string }) {
         </>
       ) : proof && email ? (
         <>
-          <p>
-            Al confirmar, <b>{email}</b> pasará a ser el correo del propietario.
-            El acceso anterior quedará desactivado.
-          </p>
+          {employee ? (
+            <p>
+              Te invitaron al equipo de ventas de Marco Seguro. Tu usuario será{" "}
+              <b>{email}</b>. Elige tu contraseña para empezar.
+            </p>
+          ) : (
+            <p>
+              Al confirmar, <b>{email}</b> pasará a ser el correo del
+              propietario. El acceso anterior quedará desactivado.
+            </p>
+          )}
           <form onSubmit={submit}>
             <input
               hidden
@@ -574,7 +591,7 @@ export function AcceptInvite({ fragment }: { fragment: string }) {
             <Password name="repeat" label="Repetir contraseña" />
             <button className="cPrimary" disabled={busy}>
               <ShieldCheck />
-              {busy ? "Guardando…" : "Confirmar y crear cuenta"}
+              {busy ? "Guardando…" : "Crear mi cuenta"}
             </button>
           </form>
         </>

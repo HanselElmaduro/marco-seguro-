@@ -22,6 +22,7 @@ export async function currentSession() {
       .innerJoin(accounts, eq(accounts.id, sessions.account))
       .where(
         and(
+          eq(accounts.disabled, false),
           eq(sessions.digest, digest(token)),
           gt(sessions.expires, Date.now()),
         ),

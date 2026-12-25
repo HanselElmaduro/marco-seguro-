@@ -44,6 +44,7 @@ import { ClientForm, Editor, PayForm, JobForm, type Write } from "./forms";
 import type { Order } from "../data";
 
 import { Login, Account, session, AcceptInvite } from "./account";
+import { Team } from "./team";
 import { Publications } from "./publications";
 const sections = [
   "Resumen",
@@ -53,6 +54,7 @@ const sections = [
   "Facturas",
   "Instalaciones",
   "Contenido web",
+  "Usuarios",
   "Mi cuenta",
 ] as const;
 const icons = [
@@ -63,6 +65,7 @@ const icons = [
   ReceiptText,
   CalendarDays,
   Images,
+  UserPlus,
   Settings2,
 ];
 type Section = (typeof sections)[number];
@@ -188,7 +191,7 @@ export default function Workspace() {
   const [target, choose] = useState("");
   useEffect(() => {
     const checkLink = () => {
-      if (!/^#(entrega|confirmar)=/.test(location.hash)) return;
+      if (!/^#(entrega|confirmar|empleado)=/.test(location.hash)) return;
       setHandoff(location.hash);
       history.replaceState(null, "", location.pathname);
     };
@@ -494,7 +497,8 @@ function Panel({
       <Logo />
       <div className="cNav" role="navigation" aria-label="Secciones del CRM">
         {sections.map((name, i) => {
-          if (name === "Contenido web" && !owner) return null;
+          if ((name === "Contenido web" || name === "Usuarios") && !owner)
+            return null;
           const Icon = icons[i];
           return (
             <button
@@ -587,6 +591,8 @@ function Panel({
           )}
           {tab === "Contenido web" && owner ? (
             <Publications />
+          ) : tab === "Usuarios" && owner ? (
+            <Team />
           ) : tab === "Mi cuenta" ? (
             <>
               <div className="cHeading">
