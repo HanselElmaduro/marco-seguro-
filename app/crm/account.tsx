@@ -7,8 +7,6 @@ import {
   LockKeyhole,
   Copy,
   Check,
-  Mail,
-  Send,
   KeyRound,
 } from "lucide-react";
 type Session = {
@@ -190,7 +188,7 @@ export function Login() {
       ) : (
         <p>
           {state?.emailLogin
-            ? "Entra con tu correo verificado y tu contraseña."
+            ? "Entra con tu correo y tu contraseña."
             : "Ingresa al CRM de Marco Seguro."}
         </p>
       )}
@@ -307,7 +305,6 @@ export function Account({
 }
 
 type HandoffResponse = {
-  configured?: boolean;
   expires?: number | null;
   email?: string;
   invitation?: string;
@@ -347,13 +344,13 @@ function OwnerInvite() {
     try {
       if (!form) {
         await handoff({ action: "cancel" });
-        set({ configured: status?.configured });
+        set({});
         return;
       }
       const current = new FormData(form).get("current");
       const res = await handoff({ action: "create", current });
       form.reset();
-      set({ ...res, configured: true });
+      set(res);
     } catch (e) {
       warn(message(e));
     } finally {
@@ -364,10 +361,14 @@ function OwnerInvite() {
     <section className="cCard msTransfer">
       <h2>Entregar el CRM</h2>
       <p>
-        Comparte el enlace privado de registro solo con el dueño. Él escribirá
-        su correo y recibirá allí el mensaje para crear su cuenta. Al terminar
-        tendrá el control del CRM y se cerrarán tus sesiones. Para invitar
-        empleados, entra en Usuarios.
+        El dueño elegirá su correo y contraseña al abrir el enlace, sin esperar
+        un mensaje de confirmación. Cuando cree la cuenta, perderás el acceso de
+        administrador y se cerrarán tus sesiones.
+      </p>
+      <p>
+        <strong>Comparte el enlace solo con el dueño.</strong> Quien lo tenga
+        podrá tomar el control del CRM. Antes de enviarlo, revisa las cuentas de
+        empleados en Usuarios. Seguirán activas después de la entrega.
       </p>
       {error && (
         <div className="cError" role="alert">
@@ -377,7 +378,7 @@ function OwnerInvite() {
       {status?.expires && (
         <>
           <p role="status">
-            Invitación activa hasta el{" "}
+            Enlace activo hasta el{" "}
             {new Date(status.expires).toLocaleString("es-DO", {
               dateStyle: "medium",
               timeStyle: "short",
@@ -404,7 +405,7 @@ function OwnerInvite() {
                 }}
               >
                 {copied ? <Check /> : <Copy />}
-                {copied ? "Copiado" : "Copiar invitación"}
+                {copied ? "Copiado" : "Copiar enlace"}
               </button>
               <p>
                 Comparte el enlace solo con el dueño. Al salir de esta sección
@@ -417,77 +418,80 @@ function OwnerInvite() {
             disabled={busy}
             onClick={() => change()}
           >
-            Cancelar invitación
+            Cancelar enlace
           </button>
         </>
       )}
-      {status &&
-        !status.expires &&
-        (status.configured ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              change(e.currentTarget);
-            }}
-          >
-            <Password current label="Tu contraseña actual" />
-            <button disabled={busy} className="cPrimary">
-              <KeyRound />
-              {busy ? "Preparando…" : "Preparar acceso del dueño"}
-            </button>
-            <small>
-              Válida durante 24 horas. Puedes cancelarla antes de que se
-              complete la entrega.
-            </small>
-          </form>
-        ) : (
-          <div className="msMailNotice">
-            <Mail />
-            El envío de correo aún no está configurado. Tu acceso actual sigue
-            activo.
-          </div>
-        ))}
+      {status && !status.expires && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            change(e.currentTarget);
+          }}
+        >
+          <Password current name="current" label="Tu contraseña actual" />
+          <button disabled={busy} className="cPrimary">
+            <KeyRound />
+            {busy ? "Generando…" : "Generar enlace privado"}
+          </button>
+          <small>
+            De un solo uso. Caduca en 24 horas y puedes cancelarlo antes de la
+            entrega.
+          </small>
+        </form>
+      )}
     </section>
   );
 }
 export function AcceptInvite({ fragment }: { fragment: string }) {
   const employee = fragment.startsWith("#empleado=");
-  const proof = fragment.match(
-      /^#(?:confirmar|empleado)=([a-zA-Z0-9_-]{43})$/,
-    )?.[1],
-    invitation = fragment.match(/^#entrega=([a-zA-Z0-9_-]{43})$/)?.[1];
+  const token = fragment.match(
+    /^#(?:entrega|empleado)=([a-zA-Z0-9_-]{43})$/,
+  )?.[1];
   const [email, setEmail] = useState(""),
+    [ready, enable] = useState(false),
     [busy, lock] = useState(false),
     [error, warn] = useState(""),
-    [sent, mark] = useState(false),
     [done, finish] = useState(false);
+
   useEffect(() => {
-    if (proof)
-      handoff({ action: "inspect", proof }, employee)
-        .then((v) => setEmail(v.email || ""))
-        .catch((e) => warn(message(e)));
-    else if (!invitation)
+    if (!token) {
       warn(
-        "El enlace está incompleto. Ábrelo de nuevo desde el mensaje original.",
+        "Este enlace no es válido. Solicita un enlace nuevo al administrador.",
       );
-  }, [proof, invitation, employee]);
+      return;
+    }
+    const grant = employee ? { proof: token } : { invitation: token };
+    handoff({ action: "inspect", ...grant }, employee)
+      .then((v) => {
+        if (employee) setEmail(v.email || "");
+        enable(true);
+      })
+      .catch((e) => warn(message(e)));
+  }, [token, employee]);
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || !token || !ready) return;
     lock(true);
     warn("");
     try {
-      if (invitation) {
-        await handoff({ action: "request", invitation, email });
-        mark(true);
-      } else if (proof) {
-        const values = formPayload(e.currentTarget, "complete");
-        await handoff(
-          { action: "complete", password: values.password, proof },
-          employee,
-        );
-        finish(true);
-      }
+      const values = formPayload(e.currentTarget, "complete");
+      const address = email.trim().toLowerCase();
+      if (
+        !employee &&
+        address !== String(values.confirmEmail).trim().toLowerCase()
+      )
+        throw Error("Los correos no coinciden. Revisa ambas direcciones.");
+      const grant = employee
+        ? { proof: token }
+        : { invitation: token, email: address };
+      await handoff(
+        { action: "complete", password: values.password, ...grant },
+        employee,
+      );
+      setEmail(address);
+      finish(true);
     } catch (e) {
       warn(message(e));
     } finally {
@@ -499,13 +503,9 @@ export function AcceptInvite({ fragment }: { fragment: string }) {
       <h1>
         {done
           ? "Cuenta lista"
-          : sent
-            ? "Revisa tu correo"
-            : proof
-              ? employee
-                ? "Únete al equipo"
-                : "Elige tu contraseña"
-              : "Crea tu cuenta de propietario"}
+          : employee
+            ? "Únete al equipo"
+            : "Crea tu cuenta de propietario"}
       </h1>
       {error && (
         <div role="alert" className="cError">
@@ -514,59 +514,17 @@ export function AcceptInvite({ fragment }: { fragment: string }) {
       )}
       {done ? (
         <>
-          <p>
-            Tu correo está verificado. Ya puedes entrar con <b>{email}</b> y tu
-            nueva contraseña.
+          <p role="status">
+            {employee
+              ? "Tu cuenta de Ventas está activa."
+              : "Ya eres el administrador de Marco Seguro."}{" "}
+            Entra con <b>{email}</b> y tu nueva contraseña.
           </p>
           <a className="cPrimary" href="/crm">
             Iniciar sesión
           </a>
         </>
-      ) : sent ? (
-        <>
-          <p role="status">
-            Enviamos un enlace a <b>{email}</b>. Ábrelo en los próximos 15
-            minutos para elegir tu contraseña.
-          </p>
-          <p>Si no lo encuentras, revisa la carpeta de spam.</p>
-          <button
-            className="cSecondary"
-            onClick={() => {
-              mark(false);
-              warn("");
-            }}
-          >
-            Corregir correo o reenviar
-          </button>
-        </>
-      ) : invitation ? (
-        <>
-          <p>
-            Escribe el correo con el que quieres entrar al CRM de Marco Seguro.
-            Te enviaremos un enlace de confirmación.
-          </p>
-          <form onSubmit={submit}>
-            <label>
-              Correo electrónico
-              <input
-                type="email"
-                name="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                maxLength={254}
-                placeholder="tu@correo.com"
-              />
-            </label>
-            <button className="cPrimary" disabled={busy}>
-              <Send />
-              {busy ? "Enviando…" : "Enviar enlace"}
-            </button>
-          </form>
-        </>
-      ) : proof && email ? (
+      ) : ready ? (
         <>
           {employee ? (
             <p>
@@ -575,18 +533,55 @@ export function AcceptInvite({ fragment }: { fragment: string }) {
             </p>
           ) : (
             <p>
-              Al confirmar, <b>{email}</b> pasará a ser el correo del
-              propietario. El acceso anterior quedará desactivado.
+              Tu correo será tu usuario. Al crear la cuenta recibirás el control
+              del CRM y se cerrará el acceso del administrador anterior.
             </p>
           )}
           <form onSubmit={submit}>
-            <input
-              hidden
-              readOnly
-              name="email"
-              autoComplete="username"
-              value={email}
-            />
+            {employee ? (
+              <input
+                hidden
+                readOnly
+                name="email"
+                autoComplete="username"
+                value={email}
+              />
+            ) : (
+              <>
+                <label>
+                  Correo electrónico
+                  <input
+                    type="email"
+                    name="email"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    maxLength={254}
+                    placeholder="tu@correo.com"
+                  />
+                </label>
+                <label>
+                  Repetir correo
+                  <input
+                    type="email"
+                    name="confirmEmail"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                    maxLength={254}
+                    placeholder="tu@correo.com"
+                  />
+                </label>
+                <small>
+                  Revisa bien tu dirección. No recibirás un correo de
+                  confirmación.
+                </small>
+              </>
+            )}
             <Password label="Nueva contraseña" />
             <Password name="repeat" label="Repetir contraseña" />
             <button className="cPrimary" disabled={busy}>
@@ -597,7 +592,11 @@ export function AcceptInvite({ fragment }: { fragment: string }) {
         </>
       ) : !error ? (
         <p>Comprobando enlace…</p>
-      ) : null}
+      ) : (
+        <a className="cSecondary" href="/crm">
+          Volver al CRM
+        </a>
+      )}
     </AccessFrame>
   );
 }

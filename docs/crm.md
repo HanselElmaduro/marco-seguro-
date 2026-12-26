@@ -26,7 +26,7 @@ Si se pide confirmar las migraciones locales, pulsa Y y Enter. Abre [el CRM](htt
 
 La primera vez que abras el CRM local, elige tu usuario, escribe dos veces la contraseña y pulsa **Crear cuenta y entrar**. El registro se cierra al crear la cuenta. Si ya existe, verás directamente el inicio de sesión. A partir de entonces solo necesitas `npm.cmd run dev` para arrancar el servidor y tu usuario y contraseña para entrar. Guarda la contraseña en un gestor. No hay recuperación por correo.
 
-En **Mi cuenta**, confirma tu contraseña actual para cambiar la clave. El correo verificado se conserva. Al guardar se cierran las demás sesiones. Cada sesión dura ocho horas. Usa el botón de salida junto al nombre de usuario para cerrarla antes.
+En **Mi cuenta**, confirma tu contraseña actual para cambiar la clave. El correo de acceso se conserva. Al guardar se cierran las demás sesiones. Cada sesión dura ocho horas. Usa el botón de salida junto al nombre de usuario para cerrarla antes.
 
 ## Publicar fotos y videos
 
@@ -101,22 +101,23 @@ El propietario puede buscar y filtrar trabajos por servicio, estado y tipo de ar
 
 ## Entregar el CRM al propietario
 
-No hace falta conocer el correo del dueño con antelación. Se conserva la misma cuenta interna y todos los datos del negocio.
+El enlace privado permite al dueño elegir su correo y contraseña en una sola visita. El correo sirve de usuario y no se verifica por mensaje. La entrega funciona aunque Resend esté desactivado. Se conservan los datos del negocio.
 
-1. El propietario actual entra en **Mi cuenta → Entregar el CRM**, confirma su contraseña y copia la invitación. El enlace es privado y permite elegir el correo del nuevo dueño. Compártelo directamente con esa persona. Solo se muestra al crearlo. Caduca en 24 horas y se puede cancelar desde **Mi cuenta**.
-2. El nuevo dueño abre la invitación, escribe su correo y pulsa **Enviar enlace**. Se permiten hasta cinco envíos por invitación, con un minuto de espera entre ellos. Un nuevo envío sustituye al anterior.
-3. Abre el último mensaje, elige una contraseña de 12 a 128 caracteres y confirma. El enlace dura 15 minutos como máximo y vence con la invitación. La entrega cierra las sesiones previas y desactiva el usuario anterior. En adelante se accede con el correo verificado y la nueva contraseña.
+1. Revisa **Usuarios** y suspende las cuentas de prueba que ya no hagan falta. Los empleados activos conservan su acceso.
+2. En **Mi cuenta → Entregar el CRM**, escribe tu contraseña actual, pulsa **Generar enlace privado** y luego **Copiar enlace**. Solo podrás copiarlo en ese momento.
+3. Envía el enlace directamente al dueño por un canal privado. Cualquiera que tenga el enlace puede tomar el control. Es de un solo uso y vence en 24 horas. Si se pierde o se comparte por error, pulsa **Cancelar enlace** y genera uno nuevo. Las invitaciones de entrega del sistema anterior se deben reemplazar por un enlace nuevo.
+4. El dueño abre el enlace, escribe su correo dos veces, elige y repite una contraseña de 12 a 128 caracteres y pulsa **Crear mi cuenta**. Debe usar una dirección distinta a las de empleados e invitaciones de empleado pendientes.
+5. Al completarse la entrega, se cierran las sesiones del administrador anterior y sus credenciales dejan de funcionar. El nuevo dueño pulsa **Iniciar sesión** y accede al CRM con sus datos. Abrir el enlace por sí solo no cambia el acceso.
 
-### Configuración del remitente
+### Configuración del remitente para empleados
 
 El servidor usa [Resend](https://resend.com/docs/api-reference/emails/send-email). Configura en Vercel el secreto de envío `RESEND_API_KEY`, una dirección de un dominio verificado en `CRM_MAIL_FROM` y el origen privado HTTPS en `CRM_ORIGIN`. Usa solo la dirección del remitente, sin nombre ni corchetes. Desactiva el seguimiento de clics en estos correos para mantener intacto el enlace de confirmación. Vuelve a desplegar después de configurar las variables. La dirección de envío es independiente del correo con el que el dueño entra al CRM.
 
-Si faltan las variables se conserva el acceso actual y se muestra un aviso en **Mi cuenta**. Antes de entregar, verifica la recepción con una invitación de prueba en un buzón autorizado. Cancélala antes de confirmar una contraseña para no transferir el acceso. En desarrollo aplica también la migración [0004](../drizzle/0004_owner_transfer.sql) con `npm run db:local`.
-
+Si faltan las variables se muestra un aviso en **Usuarios**. El remitente de prueba de Resend solo entrega mensajes al correo de la cuenta de Resend. Para invitar a otras direcciones verifica un dominio propio. En desarrollo aplica las migraciones con `npm run db:local`.
 
 ## Usuarios e invitaciones
 
-El dueño elige su propio correo al abrir el enlace privado de entrega. El mensaje de confirmación llega a esa misma dirección. Cuando se activa el nuevo propietario se cancelan las invitaciones pendientes del administrador anterior. Las cuentas ya activas permanecen disponibles para que el dueño las revise.
+Al cambiar el correo del propietario se cancelan las invitaciones pendientes del administrador anterior.
 
 1. El administrador abre **Usuarios**, escribe el correo del empleado y pulsa **Enviar invitación**. El remitente debe estar configurado como se explica arriba.
 2. El empleado recibe el enlace en su correo y elige su contraseña. Su dirección verificada es su usuario. La invitación es personal, de un solo uso y válida durante 48 horas.

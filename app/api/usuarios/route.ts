@@ -6,11 +6,10 @@ import {
   sessions,
   teamInvites as invites,
   attempts,
-  ownerTransfer,
 } from "@/db/schema";
 import { currentSession, localWrite } from "../access";
 import { hashPassword, digest, secret } from "../credentials";
-import { mailConfig, sendVerification } from "../entrega/mail";
+import { mailConfig, sendEmployeeInvite } from "../entrega/mail";
 
 export const dynamic = "force-dynamic";
 const email = z.string().trim().toLowerCase().email().max(254);
@@ -195,17 +194,6 @@ export async function POST(req: Request) {
                   .from(accounts)
                   .where(eq(accounts.username, op.email)),
               ),
-              notExists(
-                db
-                  .select({ id: ownerTransfer.id })
-                  .from(ownerTransfer)
-                  .where(
-                    and(
-                      eq(ownerTransfer.email, op.email),
-                      gt(ownerTransfer.expires, now),
-                    ),
-                  ),
-              ),
             ),
           ),
       )
@@ -219,7 +207,7 @@ export async function POST(req: Request) {
     if (!record)
       return fail("Comprueba el correo o espera un minuto para reenviar.", 429);
     try {
-      await sendVerification(config, op.email, raw, expires, "employee");
+      await sendEmployeeInvite(config, op.email, raw, expires);
     } catch {
       await db.delete(invites).where(eq(invites.proof, hash));
       return fail(

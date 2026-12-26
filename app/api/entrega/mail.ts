@@ -29,21 +29,17 @@ export function mailConfig() {
   }
 }
 
-export async function sendVerification(
+export async function sendEmployeeInvite(
   config: NonNullable<ReturnType<typeof mailConfig>>,
   email: string,
   proof: string,
   expires: number,
-  kind: "owner" | "employee" = "owner",
 ) {
-  const employee = kind === "employee";
-  const url =
-    config.origin + (employee ? "/crm#empleado=" : "/crm#confirmar=") + proof;
-  const title = employee ? "Te invitaron a Marco Seguro" : "Confirma tu correo";
-  const body = employee
-    ? "El administrador te invitó al equipo de ventas de Marco Seguro. Crea tu contraseña para entrar al CRM con este correo."
-    : "Verifica tu correo y crea tu contraseña de propietario para entrar al CRM de Marco Seguro.";
-  const button = employee ? "Crear mi cuenta" : "Confirmar y crear contraseña";
+  const url = config.origin + "/crm#empleado=" + proof;
+  const title = "Te invitaron a Marco Seguro";
+  const body =
+    "El administrador te invitó al equipo de ventas de Marco Seguro. Crea tu contraseña para entrar al CRM con este correo.";
+  const button = "Crear mi cuenta";
   const until = new Date(expires).toLocaleString("es-DO", {
     timeZone: "America/Santo_Domingo",
     hour: "2-digit",
@@ -66,9 +62,7 @@ export async function sendVerification(
     body: JSON.stringify({
       from: "Marco Seguro <" + config.from + ">",
       to: [email],
-      subject: employee
-        ? "Invitación al equipo de Marco Seguro"
-        : "Confirma tu correo para acceder a Marco Seguro",
+      subject: "Invitación al equipo de Marco Seguro",
       text: [body, url, time, note].join("\n\n"),
       html: `<div style="padding:24px;background:#f7f6f2;font:16px/1.6 Arial,sans-serif;color:#25241f"><div style="max-width:490px;margin:auto;background:white;border-radius:16px;overflow:hidden"><div style="background:#171713;color:#efd298;padding:18px 26px;letter-spacing:2px;font-weight:bold">MARCO SEGURO</div><div style="padding:26px"><h1 style="font:30px Georgia,serif;margin:0 0 16px">${title}</h1><p>${body}</p><p style="margin:26px 0"><a href="${url}" style="display:inline-block;background:#edc478;color:#241b0f;border-radius:8px;padding:13px 20px;text-decoration:none;font-weight:bold">${button}</a></p><p>${time}</p><p style="font-size:14px;color:#666">${note}</p><p style="font-size:12px;overflow-wrap:anywhere">Si el botón no abre, copia este enlace completo en tu navegador<br/>${url}</p></div></div></div>`,
     }),

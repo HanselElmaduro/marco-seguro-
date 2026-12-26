@@ -1,6 +1,6 @@
 # En desarrollo no necesitas configurar variables para crear tu cuenta local.
 
-# Opcionales para probar el envío de correos de entrega desde el CRM local.
+# Opcionales para probar el envío de invitaciones a empleados desde el CRM local.
 # CRM_ORIGIN=http://crm.localhost:5173
 # CRM_MAIL_FROM=
 # RESEND_API_KEY=

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, eq, gt, lte, lt, sql, exists, ne, notExists } from "drizzle-orm";
+import { and, eq, gt, sql, like, exists, ne, notExists } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   accounts,
@@ -10,31 +10,30 @@ import {
 } from "@/db/schema";
 import { currentSession, localWrite } from "../access";
 import { digest, hashPassword, secret, verifyPassword } from "../credentials";
-import { mailConfig, sendVerification } from "./mail";
 
 export const dynamic = "force-dynamic";
 const key = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+// Never accept a link issued under the previous two-step email flow as a direct grant.
+const direct = (token: string) => "direct:" + digest(token);
 const input = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("create"),
     current: z.string().min(1).max(128),
   }),
   z.object({ action: z.literal("cancel") }),
-  z.object({
-    action: z.literal("request"),
-    invitation: key,
-    email: z.string().trim().toLowerCase().email().max(254),
-  }),
-  z.object({ action: z.literal("inspect"), proof: key }),
-  z.object({
-    action: z.literal("complete"),
-    proof: key,
-    password: z
-      .string()
-      .min(12)
-      .max(128)
-      .refine((p) => !!p.trim()),
-  }),
+  z.object({ action: z.literal("inspect"), invitation: key }).strict(),
+  z
+    .object({
+      action: z.literal("complete"),
+      invitation: key,
+      email: z.string().trim().toLowerCase().email().max(254),
+      password: z
+        .string()
+        .min(12)
+        .max(128)
+        .refine((p) => !!p.trim()),
+    })
+    .strict(),
 ]);
 const reply = (result: object, status = 200) =>
   Response.json(result, {
@@ -53,9 +52,15 @@ export async function GET() {
   const item = await getDb()
     .select({ expires: transfer.expires })
     .from(transfer)
-    .where(and(eq(transfer.id, "owner"), gt(transfer.expires, Date.now())))
+    .where(
+      and(
+        eq(transfer.id, "owner"),
+        like(transfer.invitation, "direct:%"),
+        gt(transfer.expires, Date.now()),
+      ),
+    )
     .get();
-  return reply({ configured: !!mailConfig(), expires: item?.expires ?? null });
+  return reply({ expires: item?.expires ?? null });
 }
 export async function POST(req: Request) {
   if (!localWrite(req)) return fail("Acceso restringido.", 403);
@@ -86,8 +91,6 @@ export async function POST(req: Request) {
         await db.delete(transfer).where(and(eq(transfer.id, "owner"), active));
         return reply({ ok: true });
       }
-      if (!mailConfig())
-        return fail("Configura primero el envío de correo del CRM.", 503);
       const attemptKey = digest("owner/transfer");
       const rate = await db
         .insert(attempts)
@@ -111,7 +114,7 @@ export async function POST(req: Request) {
       if (!account || !verifyPassword(op.current, account.password))
         return fail("La contraseña actual es incorrecta.", 401);
       const raw = secret(),
-        invitation = digest(raw),
+        invitation = direct(raw),
         expires = now + 86400000;
       const created = await db
         .insert(transfer)
@@ -153,123 +156,70 @@ export async function POST(req: Request) {
       if (!created) return fail("Inicia sesión de nuevo.", 401);
       return reply({ invitation: raw, expires });
     }
-    if (op.action === "request") {
-      const config = mailConfig();
-      if (!config)
-        return fail(
-          "El envío de correos está pendiente de configuración.",
-          503,
-        );
-      const invitation = digest(op.invitation);
-      const proof = secret(),
-        proofHash = digest(proof);
-      const row = await db
-        .update(transfer)
-        .set({
-          email: op.email,
-          proof: proofHash,
-          validUntil: now + 900000,
-          sentAt: now,
-          sends: sql`${transfer.sends}+1`,
-        })
-        .where(
-          and(
-            eq(transfer.invitation, invitation),
-            notExists(
-              db
-                .select({ id: accounts.id })
-                .from(accounts)
-                .where(
-                  and(
-                    ne(accounts.id, "owner"),
-                    eq(accounts.username, op.email),
-                  ),
-                ),
-            ),
-            notExists(
-              db
-                .select({ email: teamInvites.email })
-                .from(teamInvites)
-                .where(
-                  and(
-                    eq(teamInvites.email, op.email),
-                    gt(teamInvites.expires, now),
-                  ),
-                ),
-            ),
-            gt(transfer.expires, now),
-            lte(transfer.sentAt, now - 60000),
-            lt(transfer.sends, 5),
-          ),
-        )
-        .returning({ expires: transfer.expires })
-        .get();
-      if (!row) {
-        const current = await db
-          .select({ sends: transfer.sends })
-          .from(transfer)
-          .where(
-            and(eq(transfer.invitation, invitation), gt(transfer.expires, now)),
-          )
-          .get();
-        if (!current) return expired();
-        return fail(
-          current.sends >= 5
-            ? "Se alcanzó el límite de envíos. Solicita otra invitación."
-            : "Verifica que no sea un correo de empleado y espera un minuto antes de volver a intentarlo.",
-          429,
-        );
-      }
-      try {
-        await sendVerification(
-          config,
-          op.email,
-          proof,
-          Math.min(row.expires, now + 900000),
-        );
-      } catch {
-        await db
-          .update(transfer)
-          .set({ email: null, proof: null, validUntil: null })
-          .where(eq(transfer.proof, proofHash));
-        return fail(
-          "No pudimos enviar el mensaje. Revisa el correo e inténtalo en un minuto.",
-          502,
-        );
-      }
-      return reply({ ok: true });
-    }
     const valid = and(
       eq(transfer.id, "owner"),
-      eq(transfer.proof, digest(op.proof)),
+      eq(transfer.invitation, direct(op.invitation)),
       gt(transfer.expires, now),
-      gt(transfer.validUntil, now),
     );
     const row = await db
-      .select({ email: transfer.email })
+      .select({ expires: transfer.expires })
       .from(transfer)
       .where(valid)
       .get();
-    if (!row?.email) return expired();
-    if (op.action === "inspect") return reply({ email: row.email });
-    // The database trigger consumes this proof and revokes old sessions atomically.
+    if (!row) return expired();
+    if (op.action === "inspect") return reply(row);
+
+    // Recheck the grant in the write. The owner trigger consumes it and
+    // revokes previous sessions atomically, even for simultaneous submissions.
+    const password = hashPassword(op.password);
     const updated = await db
       .update(accounts)
-      .set({ username: row.email, password: hashPassword(op.password) })
+      .set({ username: op.email, password })
       .where(
         and(
           eq(accounts.id, "owner"),
+          eq(accounts.role, "Propietario"),
           exists(
             db
               .select({ id: transfer.id })
               .from(transfer)
-              .where(and(valid, eq(transfer.email, row.email))),
+              .where(and(valid, gt(transfer.expires, Date.now()))),
+          ),
+          notExists(
+            db
+              .select({ id: accounts.id })
+              .from(accounts)
+              .where(
+                and(ne(accounts.id, "owner"), eq(accounts.username, op.email)),
+              ),
+          ),
+          notExists(
+            db
+              .select({ email: teamInvites.email })
+              .from(teamInvites)
+              .where(
+                and(
+                  eq(teamInvites.email, op.email),
+                  gt(teamInvites.expires, now),
+                ),
+              ),
           ),
         ),
       )
       .returning({ id: accounts.id })
       .get();
-    return updated ? reply({ ok: true }) : expired();
+    if (updated) return reply({ ok: true });
+    const pending = await db
+      .select({ id: transfer.id })
+      .from(transfer)
+      .where(and(valid, gt(transfer.expires, Date.now())))
+      .get();
+    return pending
+      ? fail(
+          "Ese correo ya está en uso o tiene una invitación de empleado. Usa otro correo.",
+          409,
+        )
+      : expired();
   } catch {
     return fail("No pudimos completar la operación. Vuelve a intentarlo.", 503);
   }

@@ -328,19 +328,19 @@ test("La entrega revoca las sesiones, consume la invitación y conserva la cuent
       INSERT INTO crm_accounts VALUES ('owner','anterior','hash1','Propietario');
       INSERT INTO crm_accounts VALUES ('other','ventas','hash2','Ventas');
       INSERT INTO crm_sessions VALUES ('old','owner',500),('other-session','other',500);
-      INSERT INTO crm_owner_transfer (id,invitation,expires,proof,valid_until,email)
-      VALUES ('owner','invite',100,'proof',50,'owner@example.com');
+      INSERT INTO crm_owner_transfer (id,invitation,expires)
+      VALUES ('owner','direct:invite',100);
     `);
     const confirm = db.prepare(`
       UPDATE crm_accounts SET username='owner@example.com',password='hash3'
       WHERE id='owner' AND EXISTS(
-        SELECT 1 FROM crm_owner_transfer WHERE id='owner' AND proof=? AND valid_until>? AND expires>?
+        SELECT 1 FROM crm_owner_transfer WHERE id='owner' AND invitation=? AND expires>?
       )
     `);
-    assert.equal(confirm.run("invalid", 10, 10).changes, 0);
-    assert.equal(confirm.run("proof", 50, 50).changes, 0);
-    assert.equal(confirm.run("proof", 10, 10).changes, 1);
-    assert.equal(confirm.run("proof", 10, 10).changes, 0);
+    assert.equal(confirm.run("invalid", 10).changes, 0);
+    assert.equal(confirm.run("direct:invite", 100).changes, 0);
+    assert.equal(confirm.run("direct:invite", 10).changes, 1);
+    assert.equal(confirm.run("direct:invite", 10).changes, 0);
     assert.equal(
       db.prepare("SELECT account FROM crm_sessions").all().length,
       1,
